@@ -1,0 +1,160 @@
+class_name StudyInputObserver
+extends Node
+
+## OpenXR/GXDK action names to poll from each hand source.
+## Missing actions are ignored.
+@export var xr_actions: PackedStringArray = PackedStringArray([
+	"move",
+	"grab",
+	"trigger",
+	"primary",
+	"secondary",
+])
+
+@export_range(0.0, 1.0, 0.01) var pressed_threshold := 0.5
+
+var _recorder: StudyRecorder
+var _left_source: Node
+var _right_source: Node
+var _joy_axes: Dictionary = {}
+var _joy_buttons: Dictionary = {}
+var _previous_pressed: Dictionary = {}
+
+
+func configure(recorder: StudyRecorder, left_source: Node, right_source: Node) -> void:
+	_recorder = recorder
+	_left_source = left_source
+	_right_source = right_source
+
+
+func _ready() -> void:
+	add_to_group(&"study_input_observer")
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		var device_axes: Dictionary = _joy_axes.get(motion.device, {})
+		device_axes[motion.axis] = motion.axis_value
+		_joy_axes[motion.device] = device_axes
+		return
+
+	if event is InputEventJoypadButton:
+		var button := event as InputEventJoypadButton
+		var device_buttons: Dictionary = _joy_buttons.get(button.device, {})
+		device_buttons[button.button_index] = {
+			"pressed": button.pressed,
+		}
+		_joy_buttons[button.device] = device_buttons
+
+		_record_event(
+			&"gamepad_button_pressed" if button.pressed else &"gamepad_button_released",
+			{
+				"device": button.device,
+				"button": button.button_index,
+			}
+		)
+		return
+
+	if event is InputEventAction:
+		var action_event := event as InputEventAction
+		_record_event(
+			&"input_action_pressed" if action_event.pressed else &"input_action_released",
+			{
+				"device": action_event.device,
+				"action": String(action_event.action),
+				"strength": action_event.strength,
+			}
+		)
+
+
+func _physics_process(_delta: float) -> void:
+	_poll_action_edges(&"left", _left_source)
+	_poll_action_edges(&"right", _right_source)
+
+
+func capture_state() -> Dictionary:
+	return {
+		"xr": {
+			"left": _capture_xr_source(_left_source),
+			"right": _capture_xr_source(_right_source),
+		},
+		"gamepads": {
+			"axes": _joy_axes.duplicate(true),
+			"buttons": _joy_buttons.duplicate(true),
+		},
+	}
+
+
+func get_device_metadata() -> Dictionary:
+	var devices: Array[Dictionary] = []
+	for device_id: int in Input.get_connected_joypads():
+		devices.append({
+			"device_id": device_id,
+			"name": Input.get_joy_name(device_id),
+			"guid": Input.get_joy_guid(device_id),
+		})
+
+	return {
+		"joypads": devices,
+		"xr_actions": Array(xr_actions),
+	}
+
+
+func _capture_xr_source(source: Node) -> Dictionary:
+	var result: Dictionary = {}
+	if not is_instance_valid(source):
+		return result
+
+	for action_name: String in xr_actions:
+		var value := _read_source_input(source, StringName(action_name))
+		if value != null:
+			result[action_name] = value
+
+	return result
+
+
+func _poll_action_edges(source_id: StringName, source: Node) -> void:
+	if not is_instance_valid(source):
+		return
+
+	for action_name: String in xr_actions:
+		var value := _read_source_input(source, StringName(action_name))
+		if value == null or value is Vector2 or value is Vector3:
+			continue
+
+		var is_pressed := false
+		if value is bool:
+			is_pressed = value
+		elif value is float or value is int:
+			is_pressed = float(value) >= pressed_threshold
+		else:
+			continue
+
+		var key := "%s:%s" % [source_id, action_name]
+		var was_pressed := bool(_previous_pressed.get(key, false))
+		if is_pressed != was_pressed:
+			_previous_pressed[key] = is_pressed
+			_record_event(
+				&"xr_action_pressed" if is_pressed else &"xr_action_released",
+				{
+					"source": String(source_id),
+					"action": action_name,
+					"value": value,
+				}
+			)
+
+
+func _read_source_input(source: Node, action_name: StringName) -> Variant:
+	if source.has_method("get_input"):
+		return source.call("get_input", action_name)
+
+	if source is XRController3D:
+		return (source as XRController3D).get_input(action_name)
+
+	return null
+
+
+func _record_event(event_type: StringName, payload: Dictionary) -> void:
+	if is_instance_valid(_recorder):
+		_recorder.record_event(event_type, payload)
