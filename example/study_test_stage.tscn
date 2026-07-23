@@ -96,3 +96,4 @@ condition_id = "controller_only"
 trial_id = "placement_001"
 task_id = "placement"
 local_player_path = NodePath("../LocalPlayer")
+auto_start = true

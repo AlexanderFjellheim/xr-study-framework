@@ -14,6 +14,7 @@ const GHOST_SCENE := preload("res://addons/xr_study_framework/scenes/study_repla
 var _stage_root: Node
 var _recorder: StudyRecorder
 var _ghost: StudyReplayGhost
+var _ghost_setup_queued := false
 var _samples: Array[Dictionary] = []
 var _events: Array[Dictionary] = []
 var _trackables: Dictionary = {}
@@ -29,10 +30,10 @@ func configure(stage_root: Node, recorder: StudyRecorder) -> void:
 	_stage_root = stage_root
 	_recorder = recorder
 
-	if not is_instance_valid(_ghost):
-		_ghost = GHOST_SCENE.instantiate() as StudyReplayGhost
-		_stage_root.add_child(_ghost)
-		_ghost.visible = false
+	# StudyRuntime is configured while GXDK is still finishing the stage's
+	# child setup. Adding another child to the stage at that point is illegal,
+	# so create the replay ghost on the next idle turn instead.
+	_queue_ghost_setup()
 
 
 func is_replaying() -> bool:
@@ -59,6 +60,12 @@ func play_latest() -> bool:
 func play_session(session_dir: String) -> bool:
 	if is_instance_valid(_recorder) and _recorder.is_recording():
 		push_warning("Stop recording before replaying.")
+		return false
+
+	# This also repairs an orphaned ghost if an earlier add_child() failed.
+	if not _ensure_ghost():
+		push_error("Replay cannot start because the replay ghost is not ready.")
+		replay_status_changed.emit("Replay ghost unavailable")
 		return false
 
 	stop_replay()
@@ -141,6 +148,44 @@ func _process(delta: float) -> void:
 		stop_replay()
 
 
+func _queue_ghost_setup() -> void:
+	if _ghost_setup_queued:
+		return
+	_ghost_setup_queued = true
+	_ensure_ghost.call_deferred()
+
+
+func _ensure_ghost() -> bool:
+	_ghost_setup_queued = false
+
+	if not is_instance_valid(_stage_root):
+		push_error("StudyReplay has no valid stage root.")
+		return false
+
+	if not is_instance_valid(_ghost):
+		_ghost = GHOST_SCENE.instantiate() as StudyReplayGhost
+
+	if not is_instance_valid(_ghost):
+		push_error("StudyReplay could not instantiate StudyReplayGhost.")
+		return false
+
+	# A failed add_child() leaves the instantiated node alive but orphaned.
+	# Add that same instance once the stage is no longer setting up children.
+	if not _ghost.is_inside_tree():
+		if _ghost.get_parent() != null:
+			push_error("StudyReplayGhost has a parent but is not inside the scene tree.")
+			return false
+		_stage_root.add_child(_ghost)
+
+	if not _ghost.is_inside_tree() or not _ghost.is_ready_for_pose():
+		push_error("StudyReplayGhost entered the tree without valid pose nodes.")
+		return false
+
+	if not _playing:
+		_ghost.visible = false
+	return true
+
+
 func _process_events() -> void:
 	while _event_index < _events.size():
 		var event := _events[_event_index]
@@ -152,7 +197,7 @@ func _process_events() -> void:
 
 
 func _apply_at_time(time_us: float) -> void:
-	if _samples.is_empty():
+	if _samples.is_empty() or not is_instance_valid(_ghost):
 		return
 
 	while _sample_index + 1 < _samples.size() and float(_samples[_sample_index + 1].get("t_us", 0)) <= time_us:

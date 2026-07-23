@@ -134,7 +134,12 @@ func toggle_replay_pause() -> void:
 
 
 func get_pickup_observer() -> StudyPickupObserver:
-	return pickup_observer
+	# This method may be called by sibling nodes before StudyRuntime._ready(),
+	# in which case the @onready field has not been assigned yet. Resolve the
+	# child directly so scene sibling order does not matter.
+	if is_instance_valid(pickup_observer):
+		return pickup_observer
+	return get_node_or_null("PickupObserver") as StudyPickupObserver
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

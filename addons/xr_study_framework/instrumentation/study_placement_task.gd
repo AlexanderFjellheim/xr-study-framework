@@ -18,11 +18,20 @@ func _ready() -> void:
 		push_error("StudyPlacementTask could not find StudyRuntime.")
 		return
 
-	_runtime.trial_started.connect(_on_trial_started)
+	if not _runtime.trial_started.is_connected(_on_trial_started):
+		_runtime.trial_started.connect(_on_trial_started)
+
 	_pickup_observer = _runtime.get_pickup_observer()
-	_pickup_observer.object_dropped.connect(_on_object_dropped)
-	body_entered.connect(_on_body_entered)
-	body_exited.connect(_on_body_exited)
+	if not _pickup_observer:
+		push_error("StudyPlacementTask could not find StudyPickupObserver.")
+		return
+	if not _pickup_observer.object_dropped.is_connected(_on_object_dropped):
+		_pickup_observer.object_dropped.connect(_on_object_dropped)
+
+	if not body_entered.is_connected(_on_body_entered):
+		body_entered.connect(_on_body_entered)
+	if not body_exited.is_connected(_on_body_exited):
+		body_exited.connect(_on_body_exited)
 
 
 func reset_task() -> void:
