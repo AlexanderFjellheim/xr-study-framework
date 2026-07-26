@@ -142,6 +142,18 @@ func get_pickup_observer() -> StudyPickupObserver:
 	return get_node_or_null("PickupObserver") as StudyPickupObserver
 
 
+func is_recording() -> bool:
+	return is_instance_valid(recorder) and recorder.is_recording()
+
+
+func is_replaying() -> bool:
+	return is_instance_valid(replay) and replay.is_replaying()
+
+
+func is_replay_paused() -> bool:
+	return is_instance_valid(replay) and replay.is_paused()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey:
 		return

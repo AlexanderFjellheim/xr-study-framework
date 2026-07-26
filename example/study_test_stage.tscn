@@ -1,8 +1,9 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://example/study_test_stage.gd" id="1_stage"]
 [ext_resource type="PackedScene" path="res://scenes/player_prefab.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="3_runtime"]
+[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_control_panel_3d.tscn" id="6_panel3d"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="4_trackable"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_placement_task.gd" id="5_target"]
 
@@ -53,7 +54,7 @@ shape = SubResource("BoxShape_floor")
 
 [node name="Instruction" type="Label3D" parent="."]
 position = Vector3(0, 1.65, -1.8)
-text = "Press F9, pick up the blue cube, and release it in the green target.\nPress F11 to replay the latest recording."
+text = "Recording starts automatically. Place the blue cube in the green target.\nUse the XR panel on your left to stop or replay."
 font_size = 48
 outline_size = 8
 horizontal_alignment = 1
@@ -89,6 +90,10 @@ material_override = SubResource("Material_target")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="PlacementTarget"]
 position = Vector3(0, 0.12, 0)
 shape = SubResource("BoxShape_target")
+
+[node name="StudyControlPanel3D" parent="." instance=ExtResource("6_panel3d")]
+position = Vector3(-1.15, 1.42, -1.45)
+rotation_degrees = Vector3(0, 38, 0)
 
 [node name="StudyRuntime" parent="." instance=ExtResource("3_runtime")]
 participant_id = "P001"

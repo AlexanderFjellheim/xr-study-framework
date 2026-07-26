@@ -1,11 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_runtime.gd" id="1_runtime"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_recorder.gd" id="2_recorder"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_input_observer.gd" id="3_input"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_pickup_observer.gd" id="4_pickup"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/replay/study_replay.gd" id="5_replay"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_control_panel.gd" id="6_panel"]
 
 [node name="StudyRuntime" type="Node"]
 script = ExtResource("1_runtime")
@@ -21,68 +20,3 @@ script = ExtResource("4_pickup")
 
 [node name="Replay" type="Node" parent="."]
 script = ExtResource("5_replay")
-
-[node name="ControlPanel" type="CanvasLayer" parent="."]
-script = ExtResource("6_panel")
-
-[node name="Panel" type="PanelContainer" parent="ControlPanel"]
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 462.0
-offset_bottom = 226.0
-
-[node name="Margin" type="MarginContainer" parent="ControlPanel/Panel"]
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
-
-[node name="VBox" type="VBoxContainer" parent="ControlPanel/Panel/Margin"]
-
-[node name="Title" type="Label" parent="ControlPanel/Panel/Margin/VBox"]
-text = "XR Study Recorder"
-
-[node name="ParticipantRow" type="HBoxContainer" parent="ControlPanel/Panel/Margin/VBox"]
-
-[node name="Label" type="Label" parent="ControlPanel/Panel/Margin/VBox/ParticipantRow"]
-custom_minimum_size = Vector2(90, 0)
-text = "Participant"
-
-[node name="Participant" type="LineEdit" parent="ControlPanel/Panel/Margin/VBox/ParticipantRow"]
-size_flags_horizontal = 3
-
-[node name="ConditionRow" type="HBoxContainer" parent="ControlPanel/Panel/Margin/VBox"]
-
-[node name="Label" type="Label" parent="ControlPanel/Panel/Margin/VBox/ConditionRow"]
-custom_minimum_size = Vector2(90, 0)
-text = "Condition"
-
-[node name="Condition" type="LineEdit" parent="ControlPanel/Panel/Margin/VBox/ConditionRow"]
-size_flags_horizontal = 3
-
-[node name="TrialRow" type="HBoxContainer" parent="ControlPanel/Panel/Margin/VBox"]
-
-[node name="Label" type="Label" parent="ControlPanel/Panel/Margin/VBox/TrialRow"]
-custom_minimum_size = Vector2(90, 0)
-text = "Trial"
-
-[node name="Trial" type="LineEdit" parent="ControlPanel/Panel/Margin/VBox/TrialRow"]
-size_flags_horizontal = 3
-
-[node name="Buttons" type="HBoxContainer" parent="ControlPanel/Panel/Margin/VBox"]
-
-[node name="Start" type="Button" parent="ControlPanel/Panel/Margin/VBox/Buttons"]
-text = "Start"
-
-[node name="Stop" type="Button" parent="ControlPanel/Panel/Margin/VBox/Buttons"]
-text = "Stop"
-
-[node name="Replay" type="Button" parent="ControlPanel/Panel/Margin/VBox/Buttons"]
-text = "Replay latest"
-
-[node name="Pause" type="Button" parent="ControlPanel/Panel/Margin/VBox/Buttons"]
-text = "Pause"
-
-[node name="Status" type="Label" parent="ControlPanel/Panel/Margin/VBox"]
-text = "Ready"
-autowrap_mode = 2

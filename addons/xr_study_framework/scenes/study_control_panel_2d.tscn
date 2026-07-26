@@ -1,0 +1,135 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_control_panel.gd" id="1_panel"]
+
+[node name="StudyControlPanel2D" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 28
+script = ExtResource("1_panel")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 26
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "XR Study Recorder"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Identifiers are configured on StudyRuntime. Point and press trigger."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ParticipantRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/ParticipantRow"]
+custom_minimum_size = Vector2(190, 52)
+layout_mode = 2
+text = "Participant"
+vertical_alignment = 1
+
+[node name="Participant" type="LineEdit" parent="Panel/Margin/VBox/ParticipantRow"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+
+[node name="ConditionRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/ConditionRow"]
+custom_minimum_size = Vector2(190, 52)
+layout_mode = 2
+text = "Condition"
+vertical_alignment = 1
+
+[node name="Condition" type="LineEdit" parent="Panel/Margin/VBox/ConditionRow"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+
+[node name="TrialRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/TrialRow"]
+custom_minimum_size = Vector2(190, 52)
+layout_mode = 2
+text = "Trial"
+vertical_alignment = 1
+
+[node name="Trial" type="LineEdit" parent="Panel/Margin/VBox/TrialRow"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+
+[node name="Buttons" type="GridContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="Start" type="Button" parent="Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Start new trial"
+
+[node name="Stop" type="Button" parent="Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Stop recording"
+
+[node name="Replay" type="Button" parent="Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Replay latest"
+
+[node name="Pause" type="Button" parent="Panel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pause replay"
+
+[node name="StatusTitle" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "STATUS"
+
+[node name="Status" type="Label" parent="Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Ready"
+autowrap_mode = 2
+vertical_alignment = 1
