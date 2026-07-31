@@ -1,0 +1,64 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_grab_place_task.gd" id="1_task"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_object"]
+size = Vector3(0.28, 0.28, 0.28)
+
+[sub_resource type="BoxShape3D" id="BoxShape_object"]
+size = Vector3(0.28, 0.28, 0.28)
+
+[sub_resource type="StandardMaterial3D" id="Material_object"]
+albedo_color = Color(0.1, 0.48, 0.95, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_target"]
+size = Vector3(0.52, 0.08, 0.52)
+
+[sub_resource type="BoxShape3D" id="BoxShape_target"]
+size = Vector3(0.52, 0.34, 0.52)
+
+[sub_resource type="StandardMaterial3D" id="Material_target"]
+transparency = 1
+albedo_color = Color(0.15, 0.9, 0.35, 0.35)
+
+[node name="StudyGrabPlaceTask" type="Node3D"]
+script = ExtResource("1_task")
+
+[node name="Instruction" type="Label3D" parent="."]
+position = Vector3(0, 0.7, 0)
+text = "Pick up the blue cube and release it in the green target"
+font_size = 42
+outline_size = 8
+horizontal_alignment = 1
+
+[node name="Object" type="RigidBody3D" parent="."]
+position = Vector3(-0.55, 0.16, 0)
+mass = 0.35
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Object"]
+mesh = SubResource("BoxMesh_object")
+material_override = SubResource("Material_object")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Object"]
+shape = SubResource("BoxShape_object")
+
+[node name="StudyTrackable" type="Node" parent="Object"]
+script = ExtResource("2_trackable")
+study_id = &"placement_cube_01"
+
+[node name="Target" type="Area3D" parent="."]
+position = Vector3(0.65, 0.16, 0)
+collision_layer = 0
+collision_mask = 1
+monitoring = true
+
+[node name="TargetVisual" type="MeshInstance3D" parent="Target"]
+mesh = SubResource("BoxMesh_target")
+material_override = SubResource("Material_target")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Target"]
+position = Vector3(0, 0.12, 0)
+shape = SubResource("BoxShape_target")
+
+[node name="DesiredPose" type="Node3D" parent="Target"]

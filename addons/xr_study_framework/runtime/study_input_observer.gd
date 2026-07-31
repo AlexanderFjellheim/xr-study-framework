@@ -1,16 +1,41 @@
 class_name StudyInputObserver
 extends Node
 
-## OpenXR/GXDK action names to poll from each hand source.
-## Missing actions are ignored.
-@export var xr_actions: PackedStringArray = PackedStringArray([
-	"move",
-	"grab",
+## OpenXR/GXDK action names to poll from each hand source, grouped by the
+## action types declared in the OpenXR Action Map. Missing or unbound actions
+## are ignored by the event polling code.
+@export_category("OpenXR Actions")
+@export var bool_actions: PackedStringArray = [
+	"trigger_click",
+	"trigger_touch",
+	"grip_click",
+	"primary_click",
+	"primary_touch",
+	"secondary_click",
+	"secondary_touch",
+	"menu_button",
+	"select_button",
+	"ax_button",
+	"ax_touch",
+	"by_button",
+	"by_touch",
+	"teleport",
+]
+
+@export var float_actions: PackedStringArray = [
 	"trigger",
+	"grip",
+	"grip_force",
+]
+
+@export var vector2_actions: PackedStringArray = [
+	"move",
 	"primary",
 	"secondary",
-])
+]
 
+## Used only to turn Bool/Float actions into pressed/released edge events.
+## Vector2 actions never use this threshold.
 @export_range(0.0, 1.0, 0.01) var pressed_threshold := 0.5
 
 var _recorder: StudyRecorder
@@ -19,12 +44,15 @@ var _right_source: Node
 var _joy_axes: Dictionary = {}
 var _joy_buttons: Dictionary = {}
 var _previous_pressed: Dictionary = {}
+var _previous_vector2: Dictionary = {}
 
 
 func configure(recorder: StudyRecorder, left_source: Node, right_source: Node) -> void:
 	_recorder = recorder
 	_left_source = left_source
 	_right_source = right_source
+	_previous_pressed.clear()
+	_previous_vector2.clear()
 
 
 func _ready() -> void:
@@ -71,6 +99,8 @@ func _input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	_poll_action_edges(&"left", _left_source)
 	_poll_action_edges(&"right", _right_source)
+	_poll_vector2_changes(&"left", _left_source)
+	_poll_vector2_changes(&"right", _right_source)
 
 
 func capture_state() -> Dictionary:
@@ -97,7 +127,12 @@ func get_device_metadata() -> Dictionary:
 
 	return {
 		"joypads": devices,
-		"xr_actions": Array(xr_actions),
+		"xr_actions": Array(_get_all_xr_actions()),
+		"xr_action_types": {
+			"bool": Array(bool_actions),
+			"float": Array(float_actions),
+			"vector2": Array(vector2_actions),
+		},
 	}
 
 
@@ -106,7 +141,7 @@ func _capture_xr_source(source: Node) -> Dictionary:
 	if not is_instance_valid(source):
 		return result
 
-	for action_name: String in xr_actions:
+	for action_name: String in _get_all_xr_actions():
 		var value := _read_source_input(source, StringName(action_name))
 		if value != null:
 			result[action_name] = value
@@ -118,9 +153,12 @@ func _poll_action_edges(source_id: StringName, source: Node) -> void:
 	if not is_instance_valid(source):
 		return
 
-	for action_name: String in xr_actions:
+	var edge_actions := bool_actions.duplicate()
+	edge_actions.append_array(float_actions)
+
+	for action_name: String in edge_actions:
 		var value := _read_source_input(source, StringName(action_name))
-		if value == null or value is Vector2 or value is Vector3:
+		if value == null:
 			continue
 
 		var is_pressed := false
@@ -143,6 +181,48 @@ func _poll_action_edges(source_id: StringName, source: Node) -> void:
 					"value": value,
 				}
 			)
+
+
+func _poll_vector2_changes(source_id: StringName, source: Node) -> void:
+	if not is_instance_valid(source):
+		return
+
+	for action_name: String in vector2_actions:
+		var input_value := _read_source_input(source, StringName(action_name))
+		if not (input_value is Vector2):
+			continue
+
+		var value: Vector2 = input_value
+		var key := "%s:%s" % [source_id, action_name]
+		if not _previous_vector2.has(key):
+			_previous_vector2[key] = value
+			# Do not emit an artificial event for the initial resting state.
+			if value == Vector2.ZERO:
+				continue
+		else:
+			var previous: Vector2 = _previous_vector2[key]
+			if value == previous:
+				continue
+			_previous_vector2[key] = value
+
+		_record_event(
+			&"xr_action_vector2_changed",
+			{
+				"source": String(source_id),
+				"action": action_name,
+				"value": {
+					"x": value.x,
+					"y": value.y,
+				},
+			}
+		)
+
+
+func _get_all_xr_actions() -> PackedStringArray:
+	var actions := bool_actions.duplicate()
+	actions.append_array(float_actions)
+	actions.append_array(vector2_actions)
+	return actions
 
 
 func _read_source_input(source: Node, action_name: StringName) -> Variant:

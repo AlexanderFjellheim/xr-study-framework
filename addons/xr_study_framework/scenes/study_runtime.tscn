@@ -1,22 +1,26 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://cv5qk2l6unxc6"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_runtime.gd" id="1_runtime"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_recorder.gd" id="2_recorder"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/runtime/study_input_observer.gd" id="3_input"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_pickup_observer.gd" id="4_pickup"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/replay/study_replay.gd" id="5_replay"]
+[ext_resource type="Script" uid="uid://dd32b5fs314eq" path="res://addons/xr_study_framework/runtime/study_runtime.gd" id="1_runtime"]
+[ext_resource type="Script" uid="uid://by2oewoyilld2" path="res://addons/xr_study_framework/runtime/study_recorder.gd" id="2_recorder"]
+[ext_resource type="Script" uid="uid://butcswjcrcb6w" path="res://addons/xr_study_framework/runtime/study_input_observer.gd" id="3_input"]
+[ext_resource type="Script" uid="uid://dly4ag07vttat" path="res://addons/xr_study_framework/instrumentation/study_pickup_observer.gd" id="4_pickup"]
+[ext_resource type="Script" uid="uid://dnghce7gcfc7q" path="res://addons/xr_study_framework/replay/study_replay.gd" id="5_replay"]
 
-[node name="StudyRuntime" type="Node"]
+[node name="StudyRuntime" type="Node" unique_id=521784027]
 script = ExtResource("1_runtime")
 
-[node name="Recorder" type="Node" parent="."]
+[node name="Recorder" type="Node" parent="." unique_id=2000137157]
 script = ExtResource("2_recorder")
 
-[node name="InputObserver" type="Node" parent="."]
+[node name="InputObserver" type="Node" parent="." unique_id=507151667]
 script = ExtResource("3_input")
+bool_actions = PackedStringArray("trigger_click", "trigger_touch", "grip_click", "primary_click", "primary_touch", "secondary_click", "secondary_touch", "menu_button", "select_button", "ax_button", "ax_touch", "by_button", "by_touch", "teleport")
+float_actions = PackedStringArray("trigger", "grip", "grip_force")
+vector2_actions = PackedStringArray("move", "primary", "secondary")
+pressed_threshold = 0.2
 
-[node name="PickupObserver" type="Node" parent="."]
+[node name="PickupObserver" type="Node" parent="." unique_id=1181213771]
 script = ExtResource("4_pickup")
 
-[node name="Replay" type="Node" parent="."]
+[node name="Replay" type="Node" parent="." unique_id=1566514863]
 script = ExtResource("5_replay")

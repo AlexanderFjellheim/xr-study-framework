@@ -1,0 +1,117 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_pointing_task.gd" id="1_task"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
+
+[sub_resource type="StyleBoxFlat" id="Style_target"]
+bg_color = Color(0.1, 0.52, 0.96, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.72, 0.9, 1, 1)
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 96
+corner_radius_bottom_left = 96
+
+[sub_resource type="StyleBoxFlat" id="Style_target_hover"]
+bg_color = Color(0.2, 0.7, 1, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.9, 0.97, 1, 1)
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 96
+corner_radius_bottom_left = 96
+
+[sub_resource type="StyleBoxFlat" id="Style_target_pressed"]
+bg_color = Color(0.05, 0.35, 0.75, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 96
+corner_radius_bottom_left = 96
+
+[node name="StudyPointingTask2D" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 28
+script = ExtResource("1_task")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "Pointing / Selection"
+horizontal_alignment = 1
+
+[node name="Instruction" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Waiting for the trial to start"
+horizontal_alignment = 1
+
+[node name="Progress" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="TaskArea" type="Control" parent="Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 420)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 0
+
+[node name="LeftTarget" type="Button" parent="Panel/Margin/VBox/TaskArea"]
+offset_right = 96.0
+offset_bottom = 96.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("Style_target")
+theme_override_styles/hover = SubResource("Style_target_hover")
+theme_override_styles/pressed = SubResource("Style_target_pressed")
+theme_override_styles/disabled = SubResource("Style_target")
+
+[node name="RightTarget" type="Button" parent="Panel/Margin/VBox/TaskArea"]
+offset_right = 96.0
+offset_bottom = 96.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("Style_target")
+theme_override_styles/hover = SubResource("Style_target_hover")
+theme_override_styles/pressed = SubResource("Style_target_pressed")
+theme_override_styles/disabled = SubResource("Style_target")
+
+[node name="StudyTrackable" type="Node" parent="."]
+script = ExtResource("2_trackable")
+study_id = &"pointing_task_state"
+target_path = NodePath("..")
+record_transform = false
+record_velocity = false
+recorded_properties = PackedStringArray("recorded_phase", "recorded_active_target_index", "recorded_completed_selections")

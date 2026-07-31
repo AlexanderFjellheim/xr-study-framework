@@ -35,6 +35,19 @@ def load_events(path: Path) -> list[dict[str, Any]]:
     return events
 
 
+def flatten(prefix: str, value: Any, output: dict[str, Any]) -> None:
+    """Flatten nested task metrics into one analysis-friendly CSV row."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            child_prefix = f"{prefix}.{key}" if prefix else str(key)
+            flatten(child_prefix, child, output)
+        return
+    if isinstance(value, list):
+        output[prefix] = json.dumps(value, separators=(",", ":"))
+        return
+    output[prefix] = value
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("session", type=Path)
@@ -92,6 +105,22 @@ def main() -> int:
                 }
             )
     print(f"Wrote: {csv_path}")
+
+    metrics_path = session / "trial_metrics.csv"
+    metrics_row: dict[str, Any] = {
+        "participant_id": metadata.get("participant_id"),
+        "condition_id": metadata.get("condition_id"),
+        "trial_id": metadata.get("trial_id"),
+        "task_id": metadata.get("task_id"),
+        "duration_seconds": summary.get("duration_seconds"),
+    }
+    if task_result:
+        flatten("result", task_result, metrics_row)
+    with metrics_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(metrics_row.keys()))
+        writer.writeheader()
+        writer.writerow(metrics_row)
+    print(f"Wrote: {metrics_path}")
     return 0
 
 

@@ -1,0 +1,25 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/godot-xr-development-kit/components/ui/gxdk_framelimited_subviewport.tscn" id="1_viewport"]
+[ext_resource type="Script" path="res://addons/godot-xr-development-kit/components/gxdk_frame_limited_sub_viewport.gd" id="2_limiter"]
+[ext_resource type="Script" path="res://addons/godot-xr-development-kit/components/ui/gxdk_ui_2d_in_3d.gd" id="3_display"]
+[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/tasks/study_slider_task_2d.tscn" id="4_task"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_task_panel_3d.gd" id="5_wrapper"]
+
+[node name="StudySliderTask3D" type="Node3D"]
+script = ExtResource("5_wrapper")
+
+[node name="Viewport" parent="." instance=ExtResource("1_viewport")]
+size = Vector2i(960, 620)
+transparent_bg = false
+script = ExtResource("2_limiter")
+target_fps = 90
+
+[node name="Task" parent="Viewport" instance=ExtResource("4_task")]
+
+[node name="Display" type="Node3D" parent="."]
+script = ExtResource("3_display")
+display_size = Vector2(1.15, 0.72)
+display_viewport = NodePath("../Viewport")
+unshaded = true
+linear_filtering = true
