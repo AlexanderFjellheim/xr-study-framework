@@ -27,6 +27,7 @@ var _target_exits := 0
 var _target_presented_us := 0
 var _pointer_path_px := 0.0
 var _last_pointer_position := Vector2.ZERO
+var _movement_start_viewport := Vector2.ZERO
 var _has_pointer_position := false
 var _movement_times_ms: Array[float] = []
 var _endpoint_errors_px: Array[float] = []
@@ -182,6 +183,8 @@ func _submit_hit(task_position: Vector2) -> void:
 
 	var movement_time_ms := float(Time.get_ticks_usec() - _target_presented_us) / 1000.0
 	var endpoint_error_px := endpoint_viewport.distance_to(target_center)
+	var movement_axis := (target_center - _movement_start_viewport).normalized()
+	var projected_endpoint_error_px := (endpoint_viewport - target_center).dot(movement_axis)
 	var amplitude_m := _pixels_to_metres_x(_effective_amplitude_px())
 	var width_m := _pixels_to_metres_x(_effective_target_width_px())
 	var metrics := {
@@ -194,8 +197,11 @@ func _submit_hit(task_position: Vector2) -> void:
 		"pointer_path_px": _pointer_path_px,
 		"pointer_path_m": _pixels_to_metres_x(_pointer_path_px),
 		"selection_position_px": endpoint_viewport,
+		"movement_start_position_px": _movement_start_viewport,
+		"movement_axis_unit": movement_axis,
 		"target_center_px": target_center,
 		"endpoint_error_px": endpoint_error_px,
+		"projected_endpoint_error_px": projected_endpoint_error_px,
 		"endpoint_error_m": _pixels_to_metres_x(endpoint_error_px),
 		"amplitude_px": _effective_amplitude_px(),
 		"target_width_px": _effective_target_width_px(),
@@ -228,6 +234,7 @@ func _begin_measured_target(target_index: int, pointer_start: Vector2) -> void:
 	_target_exits = 0
 	_pointer_path_px = 0.0
 	_last_pointer_position = pointer_start
+	_movement_start_viewport = _to_viewport_position(pointer_start)
 	_has_pointer_position = true
 	_target_presented_us = Time.get_ticks_usec()
 	_activate_target(target_index)
@@ -237,6 +244,7 @@ func _begin_measured_target(target_index: int, pointer_start: Vector2) -> void:
 		"selection_index": _completed_selections,
 		"target_index": target_index,
 		"target_center_px": _target_center_viewport(_target_for_index(target_index)),
+		"movement_start_position_px": _movement_start_viewport,
 		"amplitude_px": _effective_amplitude_px(),
 		"target_width_px": _effective_target_width_px(),
 		"nominal_id_bits": _nominal_index_of_difficulty(),

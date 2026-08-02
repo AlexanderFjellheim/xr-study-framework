@@ -1,0 +1,23 @@
+file,variable,type,unit,definition
+trials.csv,participant_id,string,,Pseudonymous participant code
+trials.csv,condition_id,categorical,,Exact versioned input condition
+trials.csv,trial_id,string,,Unique trial label including geometry and repetition
+trials.csv,task_id,categorical,,pointing slider or grab_place
+trials.csv,metric.error_rate,float,proportion,Misses divided by misses plus successful acquisitions
+trials.csv,metric.mean_movement_time_ms,float,ms,Mean target presentation to successful selection
+pointing_summary.csv,throughput_bits_per_second,float,bits/s,Effective index of difficulty divided by mean movement time
+pointing_summary.csv,effective_width_px,float,px,4.133 times sample SD of projected endpoint errors
+pointing_selections.csv,projected_endpoint_error_px,float,px,Signed endpoint error projected onto approach axis
+pointing_selections.csv,misses_before_success,integer,count,Misses after target presentation and before success
+pointing_selections.csv,pointer_path_m,float,m,Accumulated pointer path for one acquisition
+trials.csv,metric.completion_time_ms,float,ms,Task start to first valid completion
+trials.csv,metric.endpoint_error,float,slider units,Absolute final value minus target
+trials.csv,metric.maximum_overshoot,float,slider units,Maximum excursion beyond target in movement direction
+trials.csv,metric.direction_reversals,integer,count,Sign changes above reversal epsilon
+trials.csv,metric.failed_releases,integer,count,Releases that fail target or pose tolerance
+trials.csv,metric.regrabs,integer,count,Successful pickups after the first pickup
+trials.csv,metric.position_error_m,float,m,Distance between object and desired-pose origins at success
+trials.csv,metric.rotation_error_deg,float,degrees,Quaternion angular difference at success
+trials.csv,metric.object_path_m,float,m,Accumulated object-centre path during trial
+data_quality.csv,valid_for_primary_analysis,boolean,,True only when no predefined exclusion flag is present
+data_quality.csv,quality_flags,string,,Semicolon-separated predefined data-quality flags

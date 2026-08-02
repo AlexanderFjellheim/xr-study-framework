@@ -1,10 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://example/tasks/study_task_stage.gd" id="1_stage"]
 [ext_resource type="PackedScene" path="res://scenes/player_prefab.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="3_runtime"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_control_panel_3d.tscn" id="4_controls"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/tasks/study_grab_place_task.tscn" id="5_task"]
+[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/conditions/study_condition_controller.tscn" id="6_condition"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(6, 0.1, 6)
@@ -37,6 +38,8 @@ position = Vector3(0, 0, -1.25)
 position = Vector3(-1.2, 1.35, -1.25)
 rotation_degrees = Vector3(0, 42, 0)
 panel_size = Vector2(0.85, 0.53)
+
+[node name="StudyConditionController" parent="." instance=ExtResource("6_condition")]
 
 [node name="StudyRuntime" parent="." instance=ExtResource("3_runtime")]
 participant_id = "P001"

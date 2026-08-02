@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+condition_id = &"controller_only_v1"
+display_name = "Touch controllers"
+description = "Controller pose/ray for pointing, controller trigger for confirmation, and controller grip for manipulation."
+pointing_source = "Touch controller aim pose"
+confirmation_source = "Touch controller trigger"
+manipulation_source = "Touch controller grip"
+locomotion_source = "Touch controller move Vector2"
+researcher_notes = "Populate enabled_node_paths and disabled_node_paths with the technique nodes in your player scene before formal collection."

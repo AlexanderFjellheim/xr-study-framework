@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_controller.gd" id="1_controller"]
+[ext_resource type="Resource" path="res://addons/xr_study_framework/resources/conditions/controller_only_v1.tres" id="2_controller"]
+
+[node name="StudyConditionController" type="Node"]
+script = ExtResource("1_controller")
+active_condition = ExtResource("2_controller")

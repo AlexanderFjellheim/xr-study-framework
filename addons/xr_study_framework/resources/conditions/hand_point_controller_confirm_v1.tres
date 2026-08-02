@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+condition_id = &"hand_point_controller_confirm_v1"
+display_name = "Hand point + controller confirm"
+description = "Optical hand pose supplies pointing while a Touch controller action supplies explicit confirmation."
+pointing_source = "Optical index-finger ray"
+confirmation_source = "Touch controller trigger"
+manipulation_source = "Declare per task; do not leave ambiguous"
+locomotion_source = "Declare per task"
+researcher_notes = "Specify which hand holds the controller and how controller pose is excluded from pointing."

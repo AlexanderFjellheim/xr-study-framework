@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+condition_id = &"hand_tracking_finger_joystick_v1"
+display_name = "Optical hands + finger joystick"
+description = "Optical hand tracking supplies pose while the finger-mounted joystick supplies declared axis/button actions."
+pointing_source = "Optical index-finger ray"
+confirmation_source = "Finger joystick button"
+manipulation_source = "Optical grasp or joystick button; declare one policy"
+locomotion_source = "Finger joystick Vector2"
+parameters = {"axis_dead_zone": "record calibrated value", "axis_mapping": "record physical axes", "button_mapping": "record physical buttons"}
+researcher_notes = "Set required_joypad_name_fragments to a stable substring from Input.get_joy_name() and record calibration before formal collection."

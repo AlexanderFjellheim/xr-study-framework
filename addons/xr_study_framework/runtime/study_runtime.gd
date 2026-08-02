@@ -8,7 +8,7 @@ signal status_changed(text: String)
 
 @export_group("Study identifiers")
 @export var participant_id := "P001"
-@export var condition_id := "controller_only"
+@export var condition_id := "controller_only_v1"
 @export var trial_id := "trial_001"
 @export var task_id := "placement"
 
@@ -67,6 +67,16 @@ func start_trial() -> bool:
 	if replay.is_replaying():
 		replay.stop_replay()
 
+	var preflight := _run_trial_preflight()
+	if not bool(preflight.get("ok", true)):
+		var errors: Array = preflight.get("errors", [])
+		var message := "Trial preflight failed"
+		if not errors.is_empty():
+			message += ": %s" % "; ".join(PackedStringArray(errors))
+		push_error(message)
+		status_changed.emit(message)
+		return false
+
 	if reset_trackables_on_start:
 		reset_trackables()
 
@@ -77,6 +87,7 @@ func start_trial() -> bool:
 		"project_revision": project_revision,
 		"gxdk_revision": gxdk_revision,
 		"stage_scene_file": stage_root.scene_file_path if stage_root else "",
+		"trial_preflight": preflight,
 	})
 	if not started:
 		return false
@@ -84,9 +95,39 @@ func start_trial() -> bool:
 	recorder.record_event(&"task_started", {
 		"task_id": task_id,
 		"condition_id": condition_id,
+		"preflight_warnings": preflight.get("warnings", []),
 	})
 	status_changed.emit("Recording %s / %s" % [condition_id, trial_id])
 	return true
+
+
+func _run_trial_preflight() -> Dictionary:
+	var errors: Array[String] = []
+	var warnings: Array[String] = []
+	var extension_metadata: Dictionary = {}
+
+	for node: Node in get_tree().get_nodes_in_group(&"study_trial_extension"):
+		if node == self:
+			continue
+		if node.has_method("validate_trial_start"):
+			var validation: Variant = node.call("validate_trial_start")
+			if validation is Dictionary:
+				var result := validation as Dictionary
+				for item: Variant in result.get("errors", []):
+					errors.append(str(item))
+				for item: Variant in result.get("warnings", []):
+					warnings.append(str(item))
+		if node.has_method("get_trial_metadata"):
+			var supplied_metadata: Variant = node.call("get_trial_metadata")
+			if supplied_metadata is Dictionary:
+				extension_metadata[String(node.name)] = supplied_metadata
+
+	return {
+		"ok": errors.is_empty(),
+		"errors": errors,
+		"warnings": warnings,
+		"extensions": extension_metadata,
+	}
 
 
 func stop_trial(reason := "manual") -> void:

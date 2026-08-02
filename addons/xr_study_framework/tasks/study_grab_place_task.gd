@@ -7,6 +7,10 @@ extends Node3D
 @export var target_area_path := NodePath("Target")
 @export var desired_pose_path := NodePath("Target/DesiredPose")
 @export_range(0.0, 1.0, 0.05) var settle_time_seconds := 0.2
+@export_group("Success tolerances")
+@export_range(0.01, 1.0, 0.01) var position_tolerance_m := 0.18
+@export var require_rotation_match := false
+@export_range(1.0, 180.0, 1.0) var rotation_tolerance_deg := 30.0
 
 var _runtime: StudyRuntime
 var _recorder: StudyRecorder
@@ -109,6 +113,9 @@ func _on_trial_started(_session_dir: String) -> void:
 		"target_id": String(target_id),
 		"object_start_transform": _object.global_transform,
 		"desired_transform": _desired_pose.global_transform,
+		"position_tolerance_m": position_tolerance_m,
+		"require_rotation_match": require_rotation_match,
+		"rotation_tolerance_deg": rotation_tolerance_deg,
 	})
 
 
@@ -182,6 +189,22 @@ func _evaluate_drop(object: PhysicsBody3D) -> void:
 	var object_rotation := object.global_basis.orthonormalized().get_rotation_quaternion()
 	var target_rotation := _desired_pose.global_basis.orthonormalized().get_rotation_quaternion()
 	var rotation_error_deg := rad_to_deg(object_rotation.angle_to(target_rotation))
+	var position_valid := position_error <= position_tolerance_m
+	var rotation_valid := not require_rotation_match or rotation_error_deg <= rotation_tolerance_deg
+	if not position_valid or not rotation_valid:
+		_failed_releases += 1
+		_runtime.record_event(&"placement_attempt_failed", {
+			"target_id": String(target_id),
+			"object_id": String(object_id),
+			"source": String(_last_source),
+			"reason": "position_tolerance" if not position_valid else "rotation_tolerance",
+			"attempt": _failed_releases,
+			"position_error_m": position_error,
+			"position_tolerance_m": position_tolerance_m,
+			"rotation_error_deg": rotation_error_deg,
+			"rotation_tolerance_deg": rotation_tolerance_deg,
+		})
+		return
 	var completion_time_ms := float(Time.get_ticks_usec() - _task_start_us) / 1000.0
 	var metrics := {
 		"target_id": String(target_id),
@@ -198,7 +221,10 @@ func _evaluate_drop(object: PhysicsBody3D) -> void:
 		"target_exits": _target_exits,
 		"corrective_actions": _failed_releases + _regrabs + _target_exits,
 		"position_error_m": position_error,
+		"position_tolerance_m": position_tolerance_m,
 		"rotation_error_deg": rotation_error_deg,
+		"rotation_tolerance_deg": rotation_tolerance_deg,
+		"rotation_match_required": require_rotation_match,
 		"object_path_m": _object_path_m,
 		"left_hand_path_m": _left_hand_path_m,
 		"right_hand_path_m": _right_hand_path_m,

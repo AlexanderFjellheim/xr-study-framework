@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+condition_id = &"hand_tracking_only_v1"
+display_name = "Optical hands"
+description = "Optical hand pose/gesture input supplies pointing, confirmation, and manipulation."
+pointing_source = "Optical index-finger ray or direct touch"
+confirmation_source = "Optical pinch gesture"
+manipulation_source = "Optical grasp gesture"
+locomotion_source = "None unless explicitly configured"
+researcher_notes = "Document the exact GXDK hand nodes, gesture thresholds, and hand-tracking runtime settings."
