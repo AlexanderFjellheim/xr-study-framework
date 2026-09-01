@@ -16,7 +16,7 @@ script = ExtResource("2_recorder")
 script = ExtResource("3_input")
 bool_actions = PackedStringArray("trigger_click", "trigger_touch", "grip_click", "primary_click", "primary_touch", "secondary_click", "secondary_touch", "menu_button", "select_button", "ax_button", "ax_touch", "by_button", "by_touch", "teleport")
 float_actions = PackedStringArray("trigger", "grip", "grip_force")
-vector2_actions = PackedStringArray("move", "primary", "secondary")
+vector2_actions = PackedStringArray("primary", "secondary")
 pressed_threshold = 0.2
 
 [node name="PickupObserver" type="Node" parent="." unique_id=1181213771]

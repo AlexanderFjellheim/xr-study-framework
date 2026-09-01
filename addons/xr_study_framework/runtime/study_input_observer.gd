@@ -29,7 +29,6 @@ extends Node
 ]
 
 @export var vector2_actions: PackedStringArray = [
-	"move",
 	"primary",
 	"secondary",
 ]

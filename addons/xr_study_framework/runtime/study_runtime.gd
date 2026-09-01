@@ -50,7 +50,7 @@ func _ready() -> void:
 	recorder.configure(_head, _left_hand, _right_hand, input_observer)
 	input_observer.configure(recorder, _left_hand, _right_hand)
 	pickup_observer.configure(recorder, _local_player)
-	replay.configure(get_parent(), recorder)
+	replay.configure(get_parent(), recorder, _head, _left_hand, _right_hand)
 
 	recorder.recording_started.connect(_on_recording_started)
 	recorder.recording_stopped.connect(_on_recording_stopped)

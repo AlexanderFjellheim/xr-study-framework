@@ -6,9 +6,11 @@
 script = ExtResource("1")
 condition_id = &"controller_only_v1"
 display_name = "Touch controllers"
-description = "Controller pose/ray for pointing, controller trigger for confirmation, and controller grip for manipulation."
-pointing_source = "Touch controller aim pose"
-confirmation_source = "Touch controller trigger"
-manipulation_source = "Touch controller grip"
-locomotion_source = "Touch controller move Vector2"
-researcher_notes = "Populate enabled_node_paths and disabled_node_paths with the technique nodes in your player scene before formal collection."
+summary = "Controller pose and actions supply the complete interaction technique."
+point_with = "Touch controller aim pose"
+select_with = "Touch controller trigger"
+grab_with = "Touch controller grip"
+move_with = "Touch controller primary Vector2"
+enable_nodes = Array[NodePath]([NodePath("../LocalPlayer/XROrigin3D/LeftCollisionHand/StrafeMovement"), NodePath("../LocalPlayer/XROrigin3D/LeftCollisionHand/GXDKPickup"), NodePath("../LocalPlayer/XROrigin3D/RightCollisionHand/TurnMovement"), NodePath("../LocalPlayer/XROrigin3D/RightCollisionHand/GXDKPickup")])
+configuration = {"openxr_grab_action": "grip", "openxr_locomotion_vector2_action": "primary", "openxr_select_action": "trigger"}
+notes = "The supplied enable paths match the current player prefab. Add disable rules only when another technique in the same rig could remain active."

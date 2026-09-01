@@ -5,7 +5,7 @@ signal recording_started(session_dir: String)
 signal recording_stopped(session_dir: String)
 signal event_recorded(event: Dictionary)
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const EVENTS_FILENAME := "events.jsonl"
 const SAMPLES_FILENAME := "samples.bin"
 const METADATA_FILENAME := "metadata.json"
@@ -14,6 +14,10 @@ const SUMMARY_FILENAME := "summary.json"
 @export var output_root := "user://study_data"
 @export_range(1, 16, 1) var sample_every_n_physics_ticks := 1
 @export_range(0.1, 10.0, 0.1) var flush_interval_seconds := 1.0
+@export_group("Hand replay")
+## Records local Skeleton3D bone poses so replay can bend the actual player
+## hand meshes. Disable only when hand animation is irrelevant to the study.
+@export var record_hand_skeletons := true
 
 var participant_id := "P000"
 var condition_id := "unassigned"
@@ -24,6 +28,12 @@ var _head: Node3D
 var _left_hand: Node3D
 var _right_hand: Node3D
 var _input_observer: StudyInputObserver
+var _left_skeleton: Skeleton3D
+var _right_skeleton: Skeleton3D
+var _left_bone_pose_cache: Array[Transform3D] = []
+var _right_bone_pose_cache: Array[Transform3D] = []
+var _left_uses_modifier_cache := false
+var _right_uses_modifier_cache := false
 
 var _recording := false
 var _session_dir := ""
@@ -46,6 +56,12 @@ func configure(
 	_left_hand = left_hand
 	_right_hand = right_hand
 	_input_observer = input_observer
+	_left_skeleton = _find_skeleton(_left_hand)
+	_right_skeleton = _find_skeleton(_right_hand)
+	_left_uses_modifier_cache = _connect_skeleton_modifiers(_left_skeleton, &"left")
+	_right_uses_modifier_cache = _connect_skeleton_modifiers(_right_skeleton, &"right")
+	_refresh_bone_pose_cache(&"left")
+	_refresh_bone_pose_cache(&"right")
 
 
 func set_context(
@@ -111,6 +127,10 @@ func start_recording(extra_metadata: Dictionary = {}) -> bool:
 		"record_type": "sample_stream_header",
 		"physics_ticks_per_second": Engine.physics_ticks_per_second,
 		"sample_every_n_physics_ticks": sample_every_n_physics_ticks,
+		"hand_skeletons": {
+			"left": _skeleton_metadata(_left_skeleton),
+			"right": _skeleton_metadata(_right_skeleton),
+		},
 	})
 
 	record_event(&"recording_started", {
@@ -211,9 +231,77 @@ func _write_sample() -> void:
 		"inputs": _input_observer.capture_state() if is_instance_valid(_input_observer) else {},
 		"trackables": _capture_trackables(),
 	}
+	if record_hand_skeletons:
+		sample["left_hand_bones"] = _capture_bone_poses(_left_skeleton, _left_bone_pose_cache, _left_uses_modifier_cache)
+		sample["right_hand_bones"] = _capture_bone_poses(_right_skeleton, _right_bone_pose_cache, _right_uses_modifier_cache)
 
 	_samples_file.store_var(sample)
 	_sample_count += 1
+
+
+func _find_skeleton(root: Node) -> Skeleton3D:
+	if not is_instance_valid(root):
+		return null
+	if root is Skeleton3D:
+		return root as Skeleton3D
+	var matches := root.find_children("*", "Skeleton3D", true, false)
+	return matches[0] as Skeleton3D if not matches.is_empty() else null
+
+
+func _connect_skeleton_modifiers(skeleton: Skeleton3D, side: StringName) -> bool:
+	if not is_instance_valid(skeleton):
+		return false
+	var found := false
+	for node: Node in skeleton.find_children("*", "SkeletonModifier3D", true, false):
+		var modifier := node as SkeletonModifier3D
+		if not modifier:
+			continue
+		found = true
+		var callback := Callable(self, "_on_skeleton_modified").bind(side)
+		if not modifier.modification_processed.is_connected(callback):
+			modifier.modification_processed.connect(callback)
+	return found
+
+
+func _on_skeleton_modified(side: StringName) -> void:
+	# Godot exposes modifier-produced final poses only while this signal fires.
+	_refresh_bone_pose_cache(side)
+
+
+func _refresh_bone_pose_cache(side: StringName) -> void:
+	var skeleton := _left_skeleton if side == &"left" else _right_skeleton
+	var target := _left_bone_pose_cache if side == &"left" else _right_bone_pose_cache
+	target.clear()
+	if is_instance_valid(skeleton):
+		for bone_index: int in skeleton.get_bone_count():
+			target.append(skeleton.get_bone_pose(bone_index))
+
+
+func _capture_bone_poses(
+	skeleton: Skeleton3D,
+	cached: Array[Transform3D],
+	use_modifier_cache: bool
+) -> Array[Transform3D]:
+	if not is_instance_valid(skeleton):
+		return []
+	if use_modifier_cache and cached.size() == skeleton.get_bone_count():
+		return cached.duplicate()
+	var poses: Array[Transform3D] = []
+	for bone_index: int in skeleton.get_bone_count():
+		poses.append(skeleton.get_bone_pose(bone_index))
+	return poses
+
+
+func _skeleton_metadata(skeleton: Skeleton3D) -> Dictionary:
+	if not record_hand_skeletons or not is_instance_valid(skeleton):
+		return {}
+	var names: Array[String] = []
+	for bone_index: int in skeleton.get_bone_count():
+		names.append(skeleton.get_bone_name(bone_index))
+	return {
+		"bone_names": names,
+		"bone_count": names.size(),
+	}
 
 
 func _validate_trackables() -> bool:
@@ -259,6 +347,11 @@ func _base_metadata() -> Dictionary:
 		"godot_version": Engine.get_version_info(),
 		"physics_ticks_per_second": Engine.physics_ticks_per_second,
 		"sample_every_n_physics_ticks": sample_every_n_physics_ticks,
+		"hand_skeleton_recording": {
+			"enabled": record_hand_skeletons,
+			"left_found": is_instance_valid(_left_skeleton),
+			"right_found": is_instance_valid(_right_skeleton),
+		},
 	}
 
 	if is_instance_valid(_input_observer):

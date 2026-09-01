@@ -97,7 +97,7 @@ rotation_degrees = Vector3(0, 38, 0)
 
 [node name="StudyRuntime" parent="." instance=ExtResource("3_runtime")]
 participant_id = "P001"
-condition_id = "controller_only"
+condition_id = "controller_only_v1"
 trial_id = "placement_001"
 task_id = "placement"
 local_player_path = NodePath("../LocalPlayer")

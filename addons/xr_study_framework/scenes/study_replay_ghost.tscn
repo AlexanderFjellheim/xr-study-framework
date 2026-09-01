@@ -1,35 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://addons/xr_study_framework/replay/study_replay_ghost.gd" id="1_ghost"]
-
-[sub_resource type="SphereMesh" id="SphereMesh_head"]
-radius = 0.12
-height = 0.24
-
-[sub_resource type="BoxMesh" id="BoxMesh_hand"]
-size = Vector3(0.1, 0.06, 0.16)
-
-[sub_resource type="StandardMaterial3D" id="Material_head"]
-albedo_color = Color(0.2, 0.8, 1, 0.65)
-transparency = 1
-shading_mode = 0
-
-[sub_resource type="StandardMaterial3D" id="Material_hand"]
-albedo_color = Color(1, 0.55, 0.15, 0.65)
-transparency = 1
-shading_mode = 0
 
 [node name="StudyReplayGhost" type="Node3D"]
 script = ExtResource("1_ghost")
 
-[node name="Head" type="MeshInstance3D" parent="."]
-mesh = SubResource("SphereMesh_head")
-material_override = SubResource("Material_head")
+[node name="Head" type="Node3D" parent="."]
 
-[node name="LeftHand" type="MeshInstance3D" parent="."]
-mesh = SubResource("BoxMesh_hand")
-material_override = SubResource("Material_hand")
+[node name="LeftHand" type="Node3D" parent="."]
 
-[node name="RightHand" type="MeshInstance3D" parent="."]
-mesh = SubResource("BoxMesh_hand")
-material_override = SubResource("Material_hand")
+[node name="RightHand" type="Node3D" parent="."]

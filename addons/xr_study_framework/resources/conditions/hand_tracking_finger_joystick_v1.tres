@@ -6,10 +6,10 @@
 script = ExtResource("1")
 condition_id = &"hand_tracking_finger_joystick_v1"
 display_name = "Optical hands + finger joystick"
-description = "Optical hand tracking supplies pose while the finger-mounted joystick supplies declared axis/button actions."
-pointing_source = "Optical index-finger ray"
-confirmation_source = "Finger joystick button"
-manipulation_source = "Optical grasp or joystick button; declare one policy"
-locomotion_source = "Finger joystick Vector2"
-parameters = {"axis_dead_zone": "record calibrated value", "axis_mapping": "record physical axes", "button_mapping": "record physical buttons"}
-researcher_notes = "Set required_joypad_name_fragments to a stable substring from Input.get_joy_name() and record calibration before formal collection."
+summary = "Optical hand pose supplies pointing while the finger-mounted joystick supplies declared axis and button actions."
+point_with = "Optical index-finger ray"
+select_with = "Finger joystick button"
+grab_with = "Optical grasp gesture"
+move_with = "Finger joystick primary Vector2"
+configuration = {"axis_dead_zone": "record calibrated value", "axis_mapping": "record physical axes", "button_mapping": "record physical buttons", "input_map_action": "primary"}
+notes = "Set required_joypad_name_contains only after confirming a stable substring from Input.get_joy_name()."

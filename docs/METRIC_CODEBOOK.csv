@@ -20,4 +20,9 @@ trials.csv,metric.position_error_m,float,m,Distance between object and desired-p
 trials.csv,metric.rotation_error_deg,float,degrees,Quaternion angular difference at success
 trials.csv,metric.object_path_m,float,m,Accumulated object-centre path during trial
 data_quality.csv,valid_for_primary_analysis,boolean,,True only when no predefined exclusion flag is present
+data_quality.csv,exclusion_flags,string,,Semicolon-separated integrity or primary-metric failures that exclude a session
+data_quality.csv,warning_flags,string,,Semicolon-separated reproducibility replay or sample-coverage warnings that do not automatically exclude
 data_quality.csv,quality_flags,string,,Semicolon-separated predefined data-quality flags
+data_quality.csv,observed_sample_rate_hz,float,Hz,Recorded binary samples divided by session duration
+data_quality.csv,expected_sample_rate_hz,float,Hz,Physics tick rate divided by configured sampling stride
+data_quality.csv,sample_coverage_ratio,float,ratio,Observed divided by expected sample rate

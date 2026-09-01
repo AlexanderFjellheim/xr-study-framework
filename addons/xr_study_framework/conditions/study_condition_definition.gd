@@ -1,45 +1,62 @@
 class_name StudyConditionDefinition
 extends Resource
 
-## Reproducible description of one experimental input condition. Node paths are
-## relative to the stage root selected by StudyConditionController.
+## Reproducible description of one experimental input condition.
+##
+## The four role fields describe which source performs each job. They are
+## labels recorded with the trial; they do not switch Godot nodes themselves.
+## Node rules are optional enforcement for techniques that coexist in one rig.
+@export_group("Identity")
 @export var condition_id: StringName
 @export var display_name := ""
-@export_multiline var description := ""
+@export_multiline var summary := ""
 
-@export_group("Semantic roles")
-@export var pointing_source := ""
-@export var confirmation_source := ""
-@export var manipulation_source := ""
-@export var locomotion_source := ""
+@export_group("Inputs used")
+@export var point_with := ""
+@export var select_with := ""
+@export var grab_with := ""
+@export var move_with := ""
 
-@export_group("Node enforcement")
-@export var enabled_node_paths: Array[NodePath] = []
-@export var disabled_node_paths: Array[NodePath] = []
+@export_group("Optional technique enforcement")
+## Paths selected in the Inspector may be relative to this controller. Paths
+## typed by hand may instead be relative to its configured stage root.
+@export var enable_nodes: Array[NodePath] = []
+@export var disable_nodes: Array[NodePath] = []
 
-@export_group("Device validation")
-## Each non-empty fragment must occur in at least one connected joypad name.
-@export var required_joypad_name_fragments: Array[String] = []
+@export_group("Optional external device check")
+## Leave empty for OpenXR controllers and Monado's QWERTY driver. Use only for
+## a separate Godot joypad such as the finger joystick.
+@export var required_joypad_name_contains := ""
 
-@export_group("Reproducibility")
-@export var parameters: Dictionary = {}
-@export_multiline var researcher_notes := ""
+@export_group("Recorded configuration")
+## Settings that could change the result: dead zones, thresholds, mappings,
+## calibration values, versions, or an explicit "none" policy.
+@export var configuration: Dictionary = {}
+@export_multiline var notes := ""
 
 
 func to_metadata() -> Dictionary:
 	return {
 		"condition_id": String(condition_id),
 		"display_name": display_name,
-		"description": description,
-		"pointing_source": pointing_source,
-		"confirmation_source": confirmation_source,
-		"manipulation_source": manipulation_source,
-		"locomotion_source": locomotion_source,
-		"enabled_node_paths": _paths_to_strings(enabled_node_paths),
-		"disabled_node_paths": _paths_to_strings(disabled_node_paths),
-		"required_joypad_name_fragments": required_joypad_name_fragments,
-		"parameters": parameters,
-		"researcher_notes": researcher_notes,
+		"summary": summary,
+		"input_roles": get_input_roles(),
+		"node_rules": {
+			"enable": _paths_to_strings(enable_nodes),
+			"disable": _paths_to_strings(disable_nodes),
+		},
+		"required_joypad_name_contains": required_joypad_name_contains,
+		"configuration": configuration,
+		"notes": notes,
+	}
+
+
+func get_input_roles() -> Dictionary:
+	return {
+		"point": point_with,
+		"select": select_with,
+		"grab": grab_with,
+		"move": move_with,
 	}
 
 

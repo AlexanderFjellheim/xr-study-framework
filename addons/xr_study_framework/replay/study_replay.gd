@@ -10,9 +10,23 @@ const GHOST_SCENE := preload("res://addons/xr_study_framework/scenes/study_repla
 
 @export var output_root := "user://study_data"
 @export_range(0.1, 4.0, 0.1) var playback_speed := 1.0
+@export_group("Replay appearance")
+## Optional replacement scenes. Leave the hand overrides empty to duplicate
+## the player's actual hand visual branches. Head geometry is absent by default.
+@export var head_visual_override: PackedScene
+@export var left_hand_visual_override: PackedScene
+@export var right_hand_visual_override: PackedScene
+## Optional paths from each collision-hand root to a smaller visual-only root.
+## Leave empty to auto-detect branches containing meshes or a Skeleton3D.
+@export var left_hand_visual_path: NodePath
+@export var right_hand_visual_path: NodePath
+@export_range(0.0, 0.95, 0.05) var ghost_transparency := 0.25
 
 var _stage_root: Node
 var _recorder: StudyRecorder
+var _head_source: Node3D
+var _left_hand_source: Node3D
+var _right_hand_source: Node3D
 var _ghost: StudyReplayGhost
 var _ghost_setup_queued := false
 var _samples: Array[Dictionary] = []
@@ -24,11 +38,21 @@ var _paused := false
 var _playhead_us := 0.0
 var _sample_index := 0
 var _event_index := 0
+var _sample_header: Dictionary = {}
 
 
-func configure(stage_root: Node, recorder: StudyRecorder) -> void:
+func configure(
+	stage_root: Node,
+	recorder: StudyRecorder,
+	head_source: Node3D,
+	left_hand_source: Node3D,
+	right_hand_source: Node3D
+) -> void:
 	_stage_root = stage_root
 	_recorder = recorder
+	_head_source = head_source
+	_left_hand_source = left_hand_source
+	_right_hand_source = right_hand_source
 
 	# StudyRuntime is configured while GXDK is still finishing the stage's
 	# child setup. Adding another child to the stage at that point is illegal,
@@ -71,6 +95,24 @@ func play_session(session_dir: String) -> bool:
 	stop_replay()
 	if not _load_session(session_dir):
 		return false
+
+	_ghost.reset_visuals()
+	_ghost.configure_visuals(
+		_head_source,
+		_left_hand_source,
+		_right_hand_source,
+		head_visual_override,
+		left_hand_visual_override,
+		right_hand_visual_override,
+		left_hand_visual_path,
+		right_hand_visual_path,
+		ghost_transparency
+	)
+	var skeletons: Dictionary = _sample_header.get("hand_skeletons", {})
+	_ghost.configure_bone_layouts(
+		skeletons.get("left", {}),
+		skeletons.get("right", {})
+	)
 
 	_cache_trackables()
 	for value: Variant in _trackables.values():
@@ -218,6 +260,10 @@ func _apply_at_time(time_us: float) -> void:
 	var left := _interpolate_transform(a.get("left_hand", Transform3D.IDENTITY), b.get("left_hand", Transform3D.IDENTITY), weight)
 	var right := _interpolate_transform(a.get("right_hand", Transform3D.IDENTITY), b.get("right_hand", Transform3D.IDENTITY), weight)
 	_ghost.apply_pose(head, left, right)
+	_ghost.apply_bone_poses(
+		_interpolate_bone_poses(a.get("left_hand_bones", []), b.get("left_hand_bones", []), weight),
+		_interpolate_bone_poses(a.get("right_hand_bones", []), b.get("right_hand_bones", []), weight)
+	)
 
 	_apply_trackables(a.get("trackables", {}), b.get("trackables", {}), weight)
 
@@ -244,6 +290,17 @@ func _interpolate_transform(a: Transform3D, b: Transform3D, weight: float) -> Tr
 	return a.interpolate_with(b, weight)
 
 
+func _interpolate_bone_poses(a_value: Variant, b_value: Variant, weight: float) -> Array:
+	var a: Array = a_value if a_value is Array else []
+	var b: Array = b_value if b_value is Array else a
+	var result: Array = []
+	var count := mini(a.size(), b.size())
+	for pose_index: int in count:
+		if a[pose_index] is Transform3D and b[pose_index] is Transform3D:
+			result.append(_interpolate_transform(a[pose_index], b[pose_index], weight))
+	return result
+
+
 func _cache_trackables() -> void:
 	_trackables.clear()
 	for node: Node in get_tree().get_nodes_in_group(&"study_trackable"):
@@ -255,6 +312,7 @@ func _cache_trackables() -> void:
 func _load_session(session_dir: String) -> bool:
 	_samples.clear()
 	_events.clear()
+	_sample_header.clear()
 
 	var samples_path := session_dir.path_join(StudyRecorder.SAMPLES_FILENAME)
 	var sample_file := FileAccess.open(samples_path, FileAccess.READ)
@@ -267,6 +325,7 @@ func _load_session(session_dir: String) -> bool:
 		if not header is Dictionary:
 			push_error("Invalid replay sample header.")
 			return false
+		_sample_header = header
 
 	while sample_file.get_position() < sample_file.get_length():
 		var value := sample_file.get_var()
