@@ -1,44 +1,76 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_grab_place_task.gd" id="1_task"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_object"]
-size = Vector3(0.28, 0.28, 0.28)
+size = Vector3(0.32, 0.18, 0.22)
 
 [sub_resource type="BoxShape3D" id="BoxShape_object"]
-size = Vector3(0.28, 0.28, 0.28)
+size = Vector3(0.32, 0.18, 0.22)
 
 [sub_resource type="StandardMaterial3D" id="Material_object"]
 albedo_color = Color(0.1, 0.48, 0.95, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_target"]
-size = Vector3(0.52, 0.08, 0.52)
+size = Vector3(0.52, 0.22, 0.52)
 
 [sub_resource type="BoxShape3D" id="BoxShape_target"]
 size = Vector3(0.52, 0.34, 0.52)
 
 [sub_resource type="StandardMaterial3D" id="Material_target"]
 transparency = 1
-albedo_color = Color(0.15, 0.9, 0.35, 0.35)
+shading_mode = 0
+albedo_color = Color(0.15, 0.9, 0.35, 0.24)
+emission_enabled = true
+emission = Color(0.03, 0.35, 0.08, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_orientation"]
+size = Vector3(0.24, 0.025, 0.045)
+
+[sub_resource type="StandardMaterial3D" id="Material_orientation"]
+albedo_color = Color(1, 0.34, 0.08, 1)
+emission_enabled = true
+emission = Color(0.45, 0.05, 0.01, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_table"]
+size = Vector3(1.3, 0.08, 0.58)
+
+[sub_resource type="BoxShape3D" id="BoxShape_table"]
+size = Vector3(1.3, 0.08, 0.58)
 
 [node name="StudyGrabPlaceTask" type="Node3D"]
 script = ExtResource("1_task")
 
 [node name="Instruction" type="Label3D" parent="."]
-position = Vector3(0, 0.7, 0)
+position = Vector3(0, 1.42, 0)
 text = "Pick up the blue cube and release it in the green target"
-font_size = 42
-outline_size = 8
+font_size = 32
+pixel_size = 0.002
+outline_size = 6
 horizontal_alignment = 1
 
+[node name="Table" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.82, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Table"]
+mesh = SubResource("BoxMesh_table")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Table"]
+shape = SubResource("BoxShape_table")
+
 [node name="Object" type="RigidBody3D" parent="."]
-position = Vector3(-0.55, 0.16, 0)
+position = Vector3(-0.35, 0.96, 0)
 mass = 0.35
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Object"]
 mesh = SubResource("BoxMesh_object")
 material_override = SubResource("Material_object")
+
+[node name="OrientationMarker" type="MeshInstance3D" parent="Object"]
+position = Vector3(0.04, 0.102, 0)
+mesh = SubResource("BoxMesh_orientation")
+material_override = SubResource("Material_orientation")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Object"]
 shape = SubResource("BoxShape_object")
@@ -48,7 +80,7 @@ script = ExtResource("2_trackable")
 study_id = &"placement_cube_01"
 
 [node name="Target" type="Area3D" parent="."]
-position = Vector3(0.65, 0.16, 0)
+position = Vector3(0.35, 0.96, 0)
 collision_layer = 0
 collision_mask = 1
 monitoring = true
@@ -58,7 +90,11 @@ mesh = SubResource("BoxMesh_target")
 material_override = SubResource("Material_target")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Target"]
-position = Vector3(0, 0.12, 0)
 shape = SubResource("BoxShape_target")
 
 [node name="DesiredPose" type="Node3D" parent="Target"]
+
+[node name="OrientationMarker" type="MeshInstance3D" parent="Target/DesiredPose"]
+position = Vector3(0, 0.18, 0)
+mesh = SubResource("BoxMesh_orientation")
+material_override = SubResource("Material_orientation")

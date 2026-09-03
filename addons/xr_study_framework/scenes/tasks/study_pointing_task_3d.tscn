@@ -4,10 +4,11 @@
 [ext_resource type="Script" path="res://addons/godot-xr-development-kit/components/gxdk_frame_limited_sub_viewport.gd" id="2_limiter"]
 [ext_resource type="Script" path="res://addons/godot-xr-development-kit/components/ui/gxdk_ui_2d_in_3d.gd" id="3_display"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/tasks/study_pointing_task_2d.tscn" id="4_task"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_task_panel_3d.gd" id="5_wrapper"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/ui/study_ui_panel_3d.gd" id="5_wrapper"]
 
 [node name="StudyPointingTask3D" type="Node3D"]
 script = ExtResource("5_wrapper")
+panel_size = Vector2(1.15, 0.72)
 
 [node name="Viewport" parent="." instance=ExtResource("1_viewport")]
 size = Vector2i(960, 620)

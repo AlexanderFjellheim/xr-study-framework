@@ -1,0 +1,83 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://study/study_suite_runner.gd" id="1_runner"]
+[ext_resource type="PackedScene" path="res://scenes/player_prefab.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="3_runtime"]
+[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/conditions/study_condition_controller.tscn" id="4_condition"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_trial_guard.gd" id="5_guard"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_confirmation_router.gd" id="6_router"]
+[ext_resource type="PackedScene" path="res://study/study_suite_panel_3d.tscn" id="7_panel"]
+[ext_resource type="PackedScene" path="res://study/study_start_marker.tscn" id="8_marker"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(6, 0.1, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape_floor"]
+size = Vector3(6, 0.1, 6)
+
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.18, 0.2, 0.23, 1)
+roughness = 0.9
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.055, 0.09, 0.16, 1)
+sky_horizon_color = Color(0.34, 0.43, 0.55, 1)
+ground_bottom_color = Color(0.025, 0.03, 0.04, 1)
+ground_horizon_color = Color(0.25, 0.3, 0.36, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+
+[node name="StudySuiteStage" type="Node3D"]
+script = ExtResource("1_runner")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -25, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.05, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("BoxMesh_floor")
+material_override = SubResource("FloorMaterial")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("BoxShape_floor")
+
+[node name="LocalPlayer" parent="." instance=ExtResource("2_player")]
+
+[node name="TaskContainer" type="Node3D" parent="."]
+
+[node name="StudySuitePanel3D" parent="." instance=ExtResource("7_panel")]
+position = Vector3(0, 1.42, -1.55)
+
+[node name="StudyStartMarker" parent="." instance=ExtResource("8_marker")]
+
+[node name="StudyConditionController" parent="." instance=ExtResource("4_condition")]
+stage_root_path = NodePath("..")
+require_node_rules = true
+
+[node name="StudyTrialGuard" type="Node" parent="."]
+script = ExtResource("5_guard")
+
+[node name="StudyConfirmationRouter" type="Node" parent="."]
+script = ExtResource("6_router")
+
+[node name="StudyRuntime" parent="." instance=ExtResource("3_runtime")]
+participant_id = "P001"
+condition_id = "controller_only_v1"
+trial_id = "suite_unprepared"
+task_id = "suite"
+experiment_version = "1.1.2-pilot"
+local_player_path = NodePath("../LocalPlayer")
+auto_start = false

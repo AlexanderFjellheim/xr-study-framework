@@ -4,6 +4,7 @@ extends Node
 signal trial_started(session_dir: String)
 signal trial_stopped(session_dir: String)
 signal task_completed(success: bool, metrics: Dictionary)
+signal trial_invalidated(reason: String, details: Dictionary)
 signal status_changed(text: String)
 
 @export_group("Study identifiers")
@@ -38,6 +39,7 @@ var _local_player: Node
 var _head: Node3D
 var _left_hand: Node3D
 var _right_hand: Node3D
+var _trial_is_invalid := false
 
 
 func _enter_tree() -> void:
@@ -79,6 +81,7 @@ func start_trial() -> bool:
 
 	if reset_trackables_on_start:
 		reset_trackables()
+	_trial_is_invalid = false
 
 	recorder.set_context(participant_id, condition_id, trial_id, task_id)
 	var stage_root := get_parent()
@@ -136,7 +139,7 @@ func stop_trial(reason := "manual") -> void:
 
 
 func complete_task(success: bool, metrics: Dictionary = {}) -> void:
-	if not recorder.is_recording():
+	if not recorder.is_recording() or _trial_is_invalid:
 		return
 
 	recorder.record_event(&"task_completed", {
@@ -148,6 +151,20 @@ func complete_task(success: bool, metrics: Dictionary = {}) -> void:
 
 	if stop_recording_on_task_completion:
 		stop_trial("task_completed")
+
+
+func invalidate_trial(reason: String, details: Dictionary = {}) -> void:
+	if _trial_is_invalid:
+		return
+	_trial_is_invalid = true
+	var payload := details.duplicate(true)
+	payload["reason"] = reason
+	if recorder.is_recording():
+		recorder.record_event(&"trial_invalidated", payload)
+	trial_invalidated.emit(reason, payload)
+	status_changed.emit("Trial invalid — %s" % reason)
+	if recorder.is_recording():
+		stop_trial("invalidated:%s" % reason)
 
 
 func reset_trackables() -> void:

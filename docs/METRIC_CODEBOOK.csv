@@ -26,3 +26,6 @@ data_quality.csv,quality_flags,string,,Semicolon-separated predefined data-quali
 data_quality.csv,observed_sample_rate_hz,float,Hz,Recorded binary samples divided by session duration
 data_quality.csv,expected_sample_rate_hz,float,Hz,Physics tick rate divided by configured sampling stride
 data_quality.csv,sample_coverage_ratio,float,ratio,Observed divided by expected sample rate
+suite_completeness.csv,completed,boolean,,At least one technically complete attempt exists for the planned logical trial
+suite_completeness.csv,missing,boolean,,No technically complete attempt exists for the planned logical trial
+suite_completeness.csv,attempt_count,integer,count,Number of original plus retry recordings linked to the logical trial

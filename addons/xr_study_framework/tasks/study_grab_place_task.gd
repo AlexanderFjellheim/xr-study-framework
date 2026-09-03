@@ -40,6 +40,7 @@ var _previous_right_position := Vector3.ZERO
 var _has_previous_object := false
 var _has_previous_left := false
 var _has_previous_right := false
+var _prepared_object_transform := Transform3D.IDENTITY
 
 
 func _ready() -> void:
@@ -49,6 +50,8 @@ func _ready() -> void:
 	if not _object or not _target_area or not _desired_pose:
 		push_error("StudyGrabPlaceTask is missing its object, target area, or desired pose.")
 		return
+	_prepared_object_transform = _object.transform
+	_freeze_and_reset_object()
 
 	_runtime = StudyRuntime.find(self)
 	if not _runtime:
@@ -90,6 +93,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _on_trial_started(_session_dir: String) -> void:
+	_freeze_and_reset_object()
+	_object.freeze = false
+	_object.sleeping = false
 	_active = true
 	_task_start_us = Time.get_ticks_usec()
 	_grab_attempts = 0
@@ -121,6 +127,8 @@ func _on_trial_started(_session_dir: String) -> void:
 
 func _on_trial_stopped(_session_dir: String) -> void:
 	_active = false
+	if is_instance_valid(_object):
+		_object.freeze = true
 
 
 func _on_event_recorded(event: Dictionary) -> void:
@@ -274,3 +282,12 @@ func _accumulate_path(node: Node3D, previous: Vector3, has_previous: bool) -> fl
 	if not is_instance_valid(node) or not has_previous:
 		return 0.0
 	return node.global_position.distance_to(previous)
+
+
+func _freeze_and_reset_object() -> void:
+	if not is_instance_valid(_object):
+		return
+	_object.freeze = true
+	_object.linear_velocity = Vector3.ZERO
+	_object.angular_velocity = Vector3.ZERO
+	_object.transform = _prepared_object_transform
