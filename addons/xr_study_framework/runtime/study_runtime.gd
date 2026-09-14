@@ -183,6 +183,12 @@ func replay_latest() -> bool:
 	return replay.play_latest()
 
 
+func replay_session(session_dir: String) -> bool:
+	if recorder.is_recording():
+		stop_trial("replay_requested")
+	return replay.play_session(session_dir)
+
+
 func stop_replay() -> void:
 	replay.stop_replay()
 

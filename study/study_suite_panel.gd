@@ -6,6 +6,7 @@ signal resume_requested
 signal participant_changed(delta: int)
 signal mode_requested
 signal continue_requested
+signal replay_requested
 signal questionnaire_submitted(values: Dictionary)
 
 @onready var title: Label = $Panel/Margin/VBox/Title
@@ -16,6 +17,7 @@ signal questionnaire_submitted(values: Dictionary)
 @onready var start_button: Button = $Panel/Margin/VBox/HomeButtons/Start
 @onready var resume_button: Button = $Panel/Margin/VBox/HomeButtons/Resume
 @onready var continue_button: Button = $Panel/Margin/VBox/Continue
+@onready var review_buttons: HBoxContainer = $Panel/Margin/VBox/ReviewButtons
 @onready var questionnaire: VBoxContainer = $Panel/Margin/VBox/Questionnaire
 
 var _scales: Dictionary = {}
@@ -28,6 +30,8 @@ func _ready() -> void:
 	start_button.pressed.connect(start_requested.emit)
 	resume_button.pressed.connect(resume_requested.emit)
 	continue_button.pressed.connect(continue_requested.emit)
+	($Panel/Margin/VBox/ReviewButtons/Replay as Button).pressed.connect(replay_requested.emit)
+	($Panel/Margin/VBox/ReviewButtons/Continue as Button).pressed.connect(continue_requested.emit)
 	(questionnaire.get_node("Submit") as Button).pressed.connect(_submit_questionnaire)
 	for scale_name: String in ["Mental", "Physical", "Temporal", "Performance", "Effort", "Frustration", "Borg"]:
 		var rating_slider := questionnaire.get_node(scale_name) as HSlider
@@ -46,6 +50,7 @@ func show_home(participant_id: String, mode_name: String, has_resume: bool, save
 	start_button.visible = true
 	resume_button.visible = has_resume
 	continue_button.visible = false
+	review_buttons.visible = false
 	questionnaire.visible = false
 
 
@@ -58,6 +63,7 @@ func show_condition(condition_name: String, instructions: String, completed: int
 	home_buttons.visible = false
 	continue_button.text = "Begin block"
 	continue_button.visible = true
+	review_buttons.visible = false
 	questionnaire.visible = false
 
 
@@ -69,6 +75,7 @@ func show_waiting(message: String, instruction: String, completed: int, total: i
 	_set_progress(completed, total)
 	home_buttons.visible = false
 	continue_button.visible = false
+	review_buttons.visible = false
 	questionnaire.visible = false
 
 
@@ -80,6 +87,7 @@ func show_countdown(seconds: int, trial_label: String, completed: int, total: in
 	_set_progress(completed, total)
 	home_buttons.visible = false
 	continue_button.visible = false
+	review_buttons.visible = false
 	questionnaire.visible = false
 
 
@@ -91,6 +99,19 @@ func show_invalid(reason: String, completed: int, total: int) -> void:
 	_set_progress(completed, total)
 	home_buttons.visible = false
 	continue_button.visible = false
+	review_buttons.visible = false
+	questionnaire.visible = false
+
+
+func show_review(trial_label: String, replay_status: String, completed: int, total: int) -> void:
+	visible = true
+	title.text = "Trial complete"
+	status.text = trial_label
+	details.text = replay_status
+	_set_progress(completed, total)
+	home_buttons.visible = false
+	continue_button.visible = false
+	review_buttons.visible = true
 	questionnaire.visible = false
 
 
@@ -102,6 +123,7 @@ func show_questionnaire(condition_name: String, completed: int, total: int) -> v
 	_set_progress(completed, total)
 	home_buttons.visible = false
 	continue_button.visible = false
+	review_buttons.visible = false
 	questionnaire.visible = true
 
 
@@ -114,6 +136,7 @@ func show_complete(participant_id: String, total: int) -> void:
 	home_buttons.visible = false
 	continue_button.text = "Return home"
 	continue_button.visible = true
+	review_buttons.visible = false
 	questionnaire.visible = false
 
 

@@ -12,7 +12,8 @@ const GHOST_SCENE := preload("res://addons/xr_study_framework/scenes/study_repla
 @export_range(0.1, 4.0, 0.1) var playback_speed := 1.0
 @export_group("Replay appearance")
 ## Optional replacement scenes. Leave the hand overrides empty to duplicate
-## the player's actual hand visual branches. Head geometry is absent by default.
+## the player's actual hand visual branches. The default head is a simple HMD
+## avatar; assign head_visual_override only when the host project has its own.
 @export var head_visual_override: PackedScene
 @export var left_hand_visual_override: PackedScene
 @export var right_hand_visual_override: PackedScene

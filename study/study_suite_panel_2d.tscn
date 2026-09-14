@@ -166,6 +166,20 @@ text = "Resume"
 layout_mode = 2
 text = "Continue"
 
+[node name="ReviewButtons" type="HBoxContainer" parent="Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Replay" type="Button" parent="Panel/Margin/VBox/ReviewButtons"]
+layout_mode = 2
+text = "Replay trial"
+
+[node name="Continue" type="Button" parent="Panel/Margin/VBox/ReviewButtons"]
+layout_mode = 2
+text = "Continue"
+
 [node name="Questionnaire" type="VBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 5

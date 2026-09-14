@@ -24,9 +24,9 @@ const TASK_ORDERS := [
 
 const VARIANTS := {
 	"pointing": [
-		{"variant_id": "P_A400_W128", "amplitude_px": 400.0, "target_width_px": 128.0, "measured_selection_count": 12},
-		{"variant_id": "P_A520_W96", "amplitude_px": 520.0, "target_width_px": 96.0, "measured_selection_count": 12},
-		{"variant_id": "P_A620_W64", "amplitude_px": 620.0, "target_width_px": 64.0, "measured_selection_count": 12},
+		{"variant_id": "P_D320_W112", "ring_diameter_px": 320.0, "target_width_px": 112.0, "measured_selection_count": 18},
+		{"variant_id": "P_D430_W80", "ring_diameter_px": 430.0, "target_width_px": 80.0, "measured_selection_count": 18},
+		{"variant_id": "P_D540_W56", "ring_diameter_px": 540.0, "target_width_px": 56.0, "measured_selection_count": 18},
 	],
 	"slider": [
 		{"variant_id": "S_20_73_T2", "start_value": 20.0, "target_value": 73.0, "tolerance": 2.0},
@@ -34,16 +34,16 @@ const VARIANTS := {
 		{"variant_id": "S_45_55_T1", "start_value": 45.0, "target_value": 55.0, "tolerance": 1.0},
 	],
 	"grab_place": [
-		{"variant_id": "G_T045_R0", "translation_m": 0.45, "target_yaw_deg": 0.0, "position_tolerance_m": 0.12, "require_rotation_match": false, "rotation_tolerance_deg": 180.0},
-		{"variant_id": "G_T060_R45", "translation_m": 0.60, "target_yaw_deg": 45.0, "position_tolerance_m": 0.10, "require_rotation_match": true, "rotation_tolerance_deg": 15.0},
-		{"variant_id": "G_T075_R90", "translation_m": 0.75, "target_yaw_deg": 90.0, "position_tolerance_m": 0.10, "require_rotation_match": true, "rotation_tolerance_deg": 15.0},
+		{"variant_id": "G_ROUTE_080_POSITION", "route_scale": 0.80, "position_tolerance_m": 0.14, "require_rotation_match": false, "rotation_tolerance_deg": 180.0},
+		{"variant_id": "G_ROUTE_100_ORIENT", "route_scale": 1.00, "position_tolerance_m": 0.12, "require_rotation_match": true, "rotation_tolerance_deg": 25.0},
+		{"variant_id": "G_ROUTE_115_ORIENT", "route_scale": 1.15, "position_tolerance_m": 0.10, "require_rotation_match": true, "rotation_tolerance_deg": 18.0},
 	],
 }
 
 const PRACTICE := {
-	"pointing": {"variant_id": "practice_P_A300_W144", "amplitude_px": 300.0, "target_width_px": 144.0, "measured_selection_count": 6},
+	"pointing": {"variant_id": "practice_P_D280_W128", "ring_diameter_px": 280.0, "target_width_px": 128.0, "measured_selection_count": 9},
 	"slider": {"variant_id": "practice_S_20_60_T4", "start_value": 20.0, "target_value": 60.0, "tolerance": 4.0},
-	"grab_place": {"variant_id": "practice_G_T035_R0", "translation_m": 0.35, "target_yaw_deg": 0.0, "position_tolerance_m": 0.16, "require_rotation_match": false, "rotation_tolerance_deg": 180.0},
+	"grab_place": {"variant_id": "practice_G_ROUTE_065", "route_scale": 0.65, "position_tolerance_m": 0.16, "require_rotation_match": false, "rotation_tolerance_deg": 180.0},
 }
 
 

@@ -20,6 +20,11 @@ extends Node
 	"by_button",
 	"by_touch",
 	"teleport",
+	"swipe_left",
+	"swipe_right",
+	"swipe_forward",
+	"swipe_backward",
+	"tap_thumb",
 ]
 
 @export var float_actions: PackedStringArray = [

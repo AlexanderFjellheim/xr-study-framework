@@ -24,6 +24,8 @@ enum SuiteState {
 	WAITING_FOR_GUARD,
 	COUNTDOWN,
 	RUNNING,
+	REVIEW,
+	REPLAYING,
 	INVALID_RETRY,
 	QUESTIONNAIRE,
 	COMPLETE,
@@ -32,9 +34,12 @@ enum SuiteState {
 @export_group("Session")
 @export_range(1, 999, 1) var participant_number := 1
 @export_enum("Smoke", "Pilot", "Full") var run_mode: int = StudyTrialCatalog.RunMode.SMOKE
-@export var experiment_version := "1.1.2-pilot"
+@export var experiment_version := "1.3.0-pilot"
 @export var project_revision := "record-the-project-commit"
 @export var gxdk_revision := "record-the-gxdk-commit"
+## Adds an optional replay/continue screen after Smoke-mode trials. Pilot and
+## Full modes always advance directly so replay cannot affect the protocol.
+@export var offer_replay_after_smoke_trial := true
 @export_group("Scene paths")
 @export var head_path := NodePath("LocalPlayer/XROrigin3D/XRCamera3D")
 @export var left_hand_path := NodePath("LocalPlayer/XROrigin3D/LeftCollisionHand")
@@ -52,7 +57,7 @@ enum SuiteState {
 var _head: Node3D
 var _left_hand: Node3D
 var _right_hand: Node3D
-var _pointer: StudyPointer
+var _pointers: Array[StudyPointer] = []
 var _guard_warning: Label3D
 var _current_task: Node3D
 var _current_task_viewport: SubViewport
@@ -65,6 +70,9 @@ var _countdown_remaining := 0.0
 var _active_condition_id := ""
 var _pending_questionnaire_condition := ""
 var _waiting_instruction := ""
+var _review_condition_id := ""
+var _review_trial_label := ""
+var _last_completed_session_dir := ""
 
 
 func _enter_tree() -> void:
@@ -81,7 +89,6 @@ func _ready() -> void:
 	if not _head or not _left_hand or not _right_hand:
 		push_error("StudySuiteRunner could not resolve the configured head/hand paths.")
 		return
-
 	runtime.participant_id = _participant_id()
 	runtime.experiment_version = experiment_version
 	runtime.project_revision = project_revision
@@ -95,13 +102,16 @@ func _ready() -> void:
 	suite_panel.participant_changed.connect(_change_participant)
 	suite_panel.mode_requested.connect(_cycle_mode)
 	suite_panel.continue_requested.connect(_on_continue)
+	suite_panel.replay_requested.connect(_on_replay_requested)
 	suite_panel.questionnaire_submitted.connect(_on_questionnaire_submitted)
 	runtime.task_completed.connect(_on_task_completed)
+	runtime.trial_stopped.connect(_on_trial_stopped)
+	runtime.replay.replay_finished.connect(_on_replay_finished)
 	runtime.trial_invalidated.connect(_on_trial_invalidated)
 	guard.readiness_changed.connect(_on_guard_readiness_changed)
 	_print_connected_joypads()
 
-	_install_ui_pointer.call_deferred()
+	_install_ui_pointers.call_deferred()
 	_place_panel_in_front(suite_panel_3d, 1.55)
 	show_home.call_deferred()
 
@@ -189,6 +199,8 @@ func _on_continue() -> void:
 		show_home()
 	elif _state == SuiteState.CONDITION_SETUP:
 		_prepare_trial()
+	elif _state == SuiteState.REVIEW:
+		_continue_after_review()
 
 
 func _prepare_condition() -> void:
@@ -199,7 +211,6 @@ func _prepare_condition() -> void:
 	_active_condition_id = String(entry["condition_id"])
 	var condition := CONDITIONS[_active_condition_id] as StudyConditionDefinition
 	condition_controller.set_active_condition(condition)
-	condition_controller.set_interaction_enabled(false)
 	_set_guard_warning("")
 	confirmation_router.set_condition(condition)
 	confirmation_router.set_enabled(true)
@@ -234,12 +245,11 @@ func _prepare_trial() -> void:
 		profile = StudyTrialGuard.SpatialProfile.PANEL_TASK
 		_place_start_marker(_current_task)
 		_set_start_marker_visible(true)
-		_waiting_instruction = "Stand on the blue floor marker. The panel geometry is fixed for comparable pointing and slider measurements."
+		_waiting_instruction = "Stand on the blue marker. Locomotion remains available, but leaving the test position invalidates and restarts this trial."
 	else:
 		_set_start_marker_visible(false)
-		_waiting_instruction = "No standing boundary is used for placement. The tabletop is positioned within reach; artificial locomotion remains locked."
+		_waiting_instruction = "Room-scale movement and the condition's locomotion controls are both available. Move naturally and use either hand."
 	guard.arm(CONDITIONS[_active_condition_id] as StudyConditionDefinition, profile)
-	condition_controller.set_interaction_enabled(false)
 	confirmation_router.set_enabled(true)
 	_set_pointer_enabled(true)
 	_place_panel_in_front(suite_panel_3d, 1.55)
@@ -269,7 +279,6 @@ func _start_current_trial() -> void:
 	# headset restart cannot reuse a trial identifier on Resume.
 	_attempt_numbers[attempt_key] = attempt_number + 1
 	_write_suite_state()
-	condition_controller.set_interaction_enabled(true)
 	# Reset GXDK focus while swapping two panels that occupy the same pose.
 	_set_pointer_enabled(false)
 	_set_suite_panel_active(false)
@@ -281,7 +290,6 @@ func _start_current_trial() -> void:
 	if runtime.start_trial():
 		_state = SuiteState.RUNNING
 	else:
-		condition_controller.set_interaction_enabled(false)
 		_prepare_trial.call_deferred()
 
 
@@ -293,20 +301,69 @@ func _on_task_completed(_success: bool, _metrics: Dictionary) -> void:
 
 func _finish_success() -> void:
 	_release_held_objects()
-	condition_controller.set_interaction_enabled(false)
 	confirmation_router.set_enabled(false)
 	_set_guard_warning("")
 	_set_start_marker_visible(false)
 	guard.disarm()
-	var completed_condition := String(_plan[_plan_index]["condition_id"])
+	_review_condition_id = String(_plan[_plan_index]["condition_id"])
+	_review_trial_label = _trial_label()
 	_plan_index += 1
 	_write_suite_state()
+	_set_current_task_active(false)
+	if offer_replay_after_smoke_trial and run_mode == StudyTrialCatalog.RunMode.SMOKE:
+		_show_review("Replay is a visualization only; it does not alter the saved trial.")
+	else:
+		_advance_after_completed_trial()
+
+
+func _show_review(message: String) -> void:
+	_state = SuiteState.REVIEW
+	confirmation_router.set_enabled(true)
+	_set_pointer_enabled(true)
+	_place_panel_in_front(suite_panel_3d, 1.55)
+	_set_suite_panel_active(true)
+	suite_panel.show_review(_review_trial_label, message, _plan_index, _plan.size())
+
+
+func _on_replay_requested() -> void:
+	if _state != SuiteState.REVIEW:
+		return
+	if _last_completed_session_dir.is_empty():
+		_show_review("Replay unavailable: the completed recording path was not captured.")
+		return
+
+	_state = SuiteState.REPLAYING
+	confirmation_router.set_enabled(false)
+	_set_pointer_enabled(false)
+	_set_suite_panel_active(false)
+	_set_current_task_active(true)
+	if not runtime.replay_session(_last_completed_session_dir):
+		_set_current_task_active(false)
+		_show_review("Replay could not start. The saved trial is unchanged.")
+
+
+func _on_replay_finished() -> void:
+	if _state != SuiteState.REPLAYING:
+		return
+	_set_current_task_active(false)
+	_show_review("Replay finished. Replay again or continue to the next trial.")
+
+
+func _continue_after_review() -> void:
+	_advance_after_completed_trial()
+
+
+func _advance_after_completed_trial() -> void:
 	_clear_task()
-	if _plan_index >= _plan.size() or String(_plan[_plan_index]["condition_id"]) != completed_condition:
-		_show_questionnaire(completed_condition)
+	if _plan_index >= _plan.size() or String(_plan[_plan_index]["condition_id"]) != _review_condition_id:
+		_show_questionnaire(_review_condition_id)
 	else:
 		await get_tree().create_timer(1.0).timeout
 		_prepare_trial()
+
+
+func _on_trial_stopped(session_dir: String) -> void:
+	_last_completed_session_dir = session_dir
 
 
 func _on_trial_invalidated(reason: String, _details: Dictionary) -> void:
@@ -318,7 +375,6 @@ func _on_trial_invalidated(reason: String, _details: Dictionary) -> void:
 	_invalid_attempts[attempt_key] = int(_invalid_attempts.get(attempt_key, 0)) + 1
 	_write_suite_state()
 	_release_held_objects()
-	condition_controller.set_interaction_enabled(false)
 	confirmation_router.set_enabled(false)
 	_set_pointer_enabled(false)
 	_set_guard_warning("")
@@ -342,7 +398,6 @@ func _show_questionnaire(condition_id: String) -> void:
 	_write_suite_state()
 	var condition := CONDITIONS[condition_id] as StudyConditionDefinition
 	condition_controller.set_active_condition(condition)
-	condition_controller.set_interaction_enabled(false)
 	_set_guard_warning("")
 	confirmation_router.set_condition(condition)
 	confirmation_router.set_enabled(true)
@@ -368,7 +423,6 @@ func _on_questionnaire_submitted(values: Dictionary) -> void:
 func _show_complete() -> void:
 	_state = SuiteState.COMPLETE
 	guard.disarm()
-	condition_controller.set_interaction_enabled(false)
 	_set_guard_warning("")
 	confirmation_router.set_enabled(true)
 	_set_pointer_enabled(true)
@@ -385,7 +439,7 @@ func _create_task(entry: Dictionary) -> Node3D:
 	if task_id == "pointing":
 		instance = POINTING_SCENE.instantiate()
 		var pointing_task := instance.get_node("Viewport/Task") as StudyPointingTask
-		pointing_task.amplitude_px = float(config["amplitude_px"])
+		pointing_task.ring_diameter_px = float(config["ring_diameter_px"])
 		pointing_task.target_width_px = float(config["target_width_px"])
 		pointing_task.measured_selection_count = int(config["measured_selection_count"])
 	elif task_id == "slider":
@@ -397,16 +451,10 @@ func _create_task(entry: Dictionary) -> Node3D:
 	elif task_id == "grab_place":
 		instance = GRAB_SCENE.instantiate()
 		var grab_task := instance as StudyGrabPlaceTask
+		grab_task.route_scale = float(config["route_scale"])
 		grab_task.position_tolerance_m = float(config["position_tolerance_m"])
 		grab_task.require_rotation_match = bool(config["require_rotation_match"])
 		grab_task.rotation_tolerance_deg = float(config["rotation_tolerance_deg"])
-		var half_distance := float(config["translation_m"]) * 0.5
-		var object_node := instance.get_node("Object") as Node3D
-		var target_node := instance.get_node("Target") as Node3D
-		var desired_pose := instance.get_node("Target/DesiredPose") as Node3D
-		object_node.position.x = -half_distance
-		target_node.position.x = half_distance
-		desired_pose.rotation_degrees.y = float(config["target_yaw_deg"])
 	return instance
 
 
@@ -415,10 +463,10 @@ func _place_task(task: Node3D, task_id: String) -> void:
 	forward.y = 0.0
 	forward = forward.normalized() if forward.length_squared() > 0.001 else Vector3.FORWARD
 	if task_id == "grab_place":
-		# Keep both endpoints reachable from a normal standing pose. Artificial
-		# locomotion is deliberately excluded from this manipulation battery.
-		task.global_position = Vector3(_head.global_position.x, 0.0, _head.global_position.z) + forward * 0.40
-		task.look_at(Vector3(_head.global_position.x, task.global_position.y, _head.global_position.z), Vector3.UP, true)
+		# Centre the course on the current play-space origin. The authored route
+		# then works with room-scale walking and GXDK locomotion together.
+		task.global_position = Vector3(_head.global_position.x, 0.0, _head.global_position.z)
+		task.look_at(task.global_position + forward, Vector3.UP)
 	else:
 		task.global_position = _head.global_position + forward * 1.55 + Vector3(0.0, -0.10, 0.0)
 		task.look_at(_head.global_position, Vector3.UP, true)
@@ -487,35 +535,39 @@ func _task_has_player_collision_exception(task: Node, player_body: PhysicsBody3D
 	return false
 
 
-func _install_ui_pointer() -> void:
+func _install_ui_pointers() -> void:
 	# GXDK UI accepts only the first focused pointer. Disable inherited pointers
-	# so a paired-but-inactive controller cannot capture the panel ahead of the
-	# study pointer.
+	# so only the two condition-aware study pointers reach the UI.
 	for candidate: Node in $LocalPlayer.find_children("*", "GXDKPointer", true, false):
 		if _has_property(candidate, &"enabled"):
 			candidate.set(&"enabled", false)
 
-	var pointer_node := Node3D.new()
-	pointer_node.name = "StudySuitePointer"
-	pointer_node.set_script(STUDY_POINTER_SCRIPT)
-	_right_hand.add_child(pointer_node)
-	_pointer = pointer_node as StudyPointer
-	_pointer.cast_distance = 4.0
-	_pointer.collision_mask = 1
-	_pointer.collide_with_areas = true
-	_pointer.collide_with_bodies = false
-	_pointer.show_laser = true
-	_pointer.show_target = true
-	_pointer.set_confirmation_reader(
-		Callable(confirmation_router, "is_confirmation_pressed")
-	)
+	_pointers.clear()
+	for hand_entry: Array in [
+		[_left_hand, &"left", Color(0.20, 0.72, 1.0)],
+		[_right_hand, &"right", Color(1.0, 0.32, 0.22)],
+	]:
+		var pointer_node := Node3D.new()
+		pointer_node.name = "%sStudyPointer" % String(hand_entry[1]).capitalize()
+		pointer_node.set_script(STUDY_POINTER_SCRIPT)
+		(hand_entry[0] as Node3D).add_child(pointer_node)
+		var pointer := pointer_node as StudyPointer
+		pointer.cast_distance = 4.0
+		pointer.collision_mask = 1
+		pointer.collide_with_areas = true
+		pointer.collide_with_bodies = false
+		pointer.show_laser = true
+		pointer.show_target = true
+		pointer.color = Color(hand_entry[2])
+		pointer.configure(StringName(hand_entry[1]), confirmation_router, runtime)
+		_pointers.append(pointer)
 	_set_pointer_enabled(true)
 
 
 func _set_pointer_enabled(enabled: bool) -> void:
-	if is_instance_valid(_pointer):
-		_pointer.enabled = enabled
-		_pointer.visible = enabled
+	for pointer: StudyPointer in _pointers:
+		if is_instance_valid(pointer):
+			pointer.set_active(enabled)
 
 
 func _create_guard_warning() -> void:
@@ -548,12 +600,11 @@ func _on_guard_readiness_changed(_is_input_ready: bool, message: String) -> void
 
 
 func _condition_instructions(condition: StudyConditionDefinition) -> String:
-	var instructions := "Point: %s\nSelect: %s\nGrab: %s\n\nThe suite locks artificial locomotion during recorded tasks. Stand on the blue marker for pointing and slider trials; use normal reaching and postural adjustment during placement." % [
-		condition.point_with,
-		condition.select_with,
-		condition.grab_with,
+	var roles := condition.get_input_roles()
+	var instructions := "Point: %s\nSelect: %s\nGrab: %s\nMove: %s\nTurn: %s\n\nLocomotion is always available. Pointing and slider trials restart if you leave the blue marker; placement accepts physical contact as well as GXDK pickup." % [
+		roles["point"], roles["select"], roles["grab"], roles["move"], roles["turn"],
 	]
-	if condition.require_external_joypad:
+	if condition.uses_external_joystick():
 		instructions += "\n\nConnected Godot joypads:\n%s" % _connected_joypad_names_text()
 	return instructions
 

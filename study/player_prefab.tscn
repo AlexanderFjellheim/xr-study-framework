@@ -1,0 +1,59 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn" id="1_player"]
+[ext_resource type="Script" path="res://addons/godot-xr-development-kit/player/movement_providers/gxdk_direct_movement.gd" id="2_movement"]
+[ext_resource type="Script" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_pickup.gd" id="3_pickup"]
+[ext_resource type="Script" path="res://addons/xr_study_framework/integration/study_input_bridge.gd" id="4_bridge"]
+
+[node name="PlayerPrefab" groups=["local_xr_player"] instance=ExtResource("1_player")]
+
+[node name="LeftCollisionHand" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="2"]
+grip_action = "grip"
+
+[node name="ControllerStrafe" type="Node3D" parent="XROrigin3D/LeftCollisionHand" groups=["study_controller_locomotion"]]
+script = ExtResource("2_movement")
+rotation_speed = 0.0
+forward_movement_speed = 3.0
+strafe_movement_speed = 3.0
+
+[node name="GXDKPickup" type="Node3D" parent="XROrigin3D/LeftCollisionHand"]
+transform = Transform3D(0.99500257, -0.0035018958, 0.09978712, -0.003500683, 0.99754673, 0.069914035, -0.09978719, -0.069914, 0.99254906, -0.02500046, 0.003554154, 0.040035933)
+script = ExtResource("3_pickup")
+detection_radius = 0.1
+detection_offset = Vector3(0.03, 0, -0.06)
+grab_action = "grip"
+
+[node name="RightCollisionHand" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="3"]
+grip_action = "grip"
+
+[node name="ControllerTurn" type="Node3D" parent="XROrigin3D/RightCollisionHand" groups=["study_controller_locomotion", "study_turn_provider"]]
+script = ExtResource("2_movement")
+rotation_step_angle = 0.523599
+forward_movement_speed = 0.0
+movement_acceleration = 0.0
+
+[node name="GXDKPickup" type="Node3D" parent="XROrigin3D/RightCollisionHand"]
+transform = Transform3D(0.99500257, 0.0035019002, -0.09978717, 0.003500686, 0.99754673, 0.06991408, 0.099787235, -0.06991404, 0.99254906, 0.02500046, 0.003554154, 0.040035933)
+script = ExtResource("3_pickup")
+detection_radius = 0.1
+detection_offset = Vector3(-0.03, 0, -0.06)
+grab_action = "grip"
+
+[node name="BridgedStrafe" type="Node3D" parent="." groups=["study_bridged_locomotion"]]
+script = ExtResource("2_movement")
+movement_action = "study_move"
+rotation_speed = 0.0
+forward_movement_speed = 2.4
+strafe_movement_speed = 2.4
+movement_acceleration = 10.0
+
+[node name="BridgedTurn" type="Node3D" parent="." groups=["study_bridged_locomotion", "study_turn_provider"]]
+script = ExtResource("2_movement")
+movement_action = "study_turn"
+rotation_speed = 3.14159
+rotation_step_angle = 0.523599
+forward_movement_speed = 0.0
+movement_acceleration = 0.0
+
+[node name="StudyInputBridge" type="Node" parent="." groups=["study_input_bridge"]]
+script = ExtResource("4_bridge")

@@ -6,6 +6,7 @@ extends Node3D
 ## the live hand and can both leak the current hand rotation into replay and
 ## query global_transform while the duplicate is still outside the tree.
 const VISUAL_DUPLICATE_FLAGS := 0
+const DEFAULT_HEAD_SCENE := preload("res://addons/xr_study_framework/scenes/study_replay_head.tscn")
 
 var head: Node3D
 var left_hand: Node3D
@@ -68,10 +69,12 @@ func configure_visuals(
 	if not _resolve_pose_nodes():
 		return false
 
-	# No head geometry is created unless the researcher explicitly supplies it.
-	# This removes the old sphere while leaving a transform anchor available.
-	if head_override and not _head_visual_configured:
-		_attach_override(head, head_override, ghost_transparency)
+	if not _head_visual_configured:
+		_attach_override(
+			head,
+			head_override if head_override else DEFAULT_HEAD_SCENE,
+			ghost_transparency
+		)
 		_head_visual_configured = head.get_child_count(true) > 0
 
 	if not _left_visual_configured:
@@ -171,16 +174,27 @@ func _attach_hand_visual(
 
 
 func _duplicate_visual_branches(source_hand: Node3D) -> Node3D:
-	# Copy only top-level branches that contain render geometry or a skeleton.
-	# Locomotion, pickup, pointer, and tracking behavior remain in the live rig.
+	# GXDK creates a physical hand and a tracked-location ghost. Prefer the first
+	# skeletal branch so replay draws one hand and copies no interaction logic.
 	var container := Node3D.new()
 	container.name = "ReplayHandVisual"
+	var skeletal_branch: Node
 	for child: Node in source_hand.get_children(true):
-		if not _contains_visual_data(child):
-			continue
-		var duplicate := child.duplicate(VISUAL_DUPLICATE_FLAGS)
+		if child is Skeleton3D or not child.find_children("*", "Skeleton3D", true, false).is_empty():
+			skeletal_branch = child
+			break
+
+	if skeletal_branch:
+		var duplicate := skeletal_branch.duplicate(VISUAL_DUPLICATE_FLAGS)
 		if duplicate:
 			container.add_child(duplicate)
+	else:
+		for child: Node in source_hand.get_children(true):
+			if not _contains_visual_data(child):
+				continue
+			var duplicate := child.duplicate(VISUAL_DUPLICATE_FLAGS)
+			if duplicate:
+				container.add_child(duplicate)
 
 	if container.get_child_count(true) == 0:
 		container.free()

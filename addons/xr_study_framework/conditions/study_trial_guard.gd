@@ -1,9 +1,9 @@
 class_name StudyTrialGuard
 extends Node
 
-## Continuously validates the physical tracking modality and the participant's
-## calibrated test position. Node rules select implementations; this guard
-## verifies what the Quest is actually tracking.
+## Verifies what the Quest is actually tracking. It never removes player
+## agency. A sustained mismatch stops and retains the invalid attempt; the
+## suite then prepares a clean retry.
 
 signal readiness_changed(ready: bool, message: String)
 signal guard_invalidated(reason: String, details: Dictionary)
@@ -13,20 +13,14 @@ enum SpatialProfile {
 	FREE_MOVEMENT,
 }
 
-@export_group("Timing")
 @export_range(0.1, 3.0, 0.1) var ready_stability_seconds := 1.0
-@export_range(0.05, 1.0, 0.05) var violation_debounce_seconds := 0.25
-@export_group("Pointing and slider boundary")
 @export_range(0.05, 1.0, 0.01) var panel_warning_distance_m := 0.15
 @export_range(0.05, 1.0, 0.01) var panel_max_distance_m := 0.25
-@export_group("Runtime compatibility")
-## Some runtimes report optical hands as UNKNOWN. Quest-native OpenXR normally
-## reports UNOBSTRUCTED, but this fallback can be disabled after pilot checks.
-@export var accept_unknown_as_optical := true
+
+const VIOLATION_DEBOUNCE_SECONDS := 0.25
 
 var _condition: StudyConditionDefinition
 var _runtime: StudyRuntime
-var _controller: StudyConditionController
 var _head: Node3D
 var _left_input_node: Node
 var _right_input_node: Node
@@ -36,7 +30,7 @@ var _armed := false
 var _ready_seconds := 0.0
 var _violation_seconds := 0.0
 var _last_ready := false
-var _last_message := "Not armed"
+var _last_message := "Guard idle"
 var _invalidated := false
 
 
@@ -46,13 +40,12 @@ func _enter_tree() -> void:
 
 func configure(
 	runtime: StudyRuntime,
-	controller: StudyConditionController,
+	_condition_controller: StudyConditionController,
 	head: Node3D,
 	left_input_node: Node,
 	right_input_node: Node
 ) -> void:
 	_runtime = runtime
-	_controller = controller
 	_head = head
 	_left_input_node = left_input_node
 	_right_input_node = right_input_node
@@ -83,11 +76,7 @@ func is_ready_for_trial() -> bool:
 
 
 func get_status_text() -> String:
-	if is_ready_for_trial():
-		if _last_message == "Return to the blue floor marker":
-			return _last_message
-		return "Input verified"
-	return _last_message
+	return "Input verified" if is_ready_for_trial() else _last_message
 
 
 func _process(delta: float) -> void:
@@ -99,7 +88,6 @@ func _evaluate_and_publish(delta: float) -> void:
 	var evaluation := _evaluate()
 	var valid := bool(evaluation.get("valid", false))
 	var message := String(evaluation.get("message", "Waiting for valid input"))
-
 	if valid:
 		_ready_seconds += delta
 		_violation_seconds = 0.0
@@ -113,37 +101,41 @@ func _evaluate_and_publish(delta: float) -> void:
 		_last_message = message
 		readiness_changed.emit(now_ready, get_status_text())
 
-	if not valid and not _invalidated and is_instance_valid(_runtime) and _runtime.is_recording():
-		if _violation_seconds >= violation_debounce_seconds:
-			_invalidated = true
-			if is_instance_valid(_controller):
-				_controller.set_interaction_enabled(false)
-			var reason := String(evaluation.get("reason", "guard_violation"))
-			var details := evaluation.get("details", {}) as Dictionary
-			guard_invalidated.emit(reason, details)
-			_runtime.invalidate_trial(reason, details)
+	if (
+		not valid
+		and not _invalidated
+		and is_instance_valid(_runtime)
+		and _runtime.is_recording()
+		and _violation_seconds >= VIOLATION_DEBOUNCE_SECONDS
+	):
+		_invalidated = true
+		var reason := String(evaluation.get("reason", "guard_violation"))
+		var details := evaluation.get("details", {}) as Dictionary
+		guard_invalidated.emit(reason, details)
+		_runtime.invalidate_trial(reason, details)
 
 
 func _evaluate() -> Dictionary:
 	if not _condition:
-		return _failure("condition_missing", "No study condition is active")
+		return _failure("condition_missing", "No input condition is active")
 	if not is_instance_valid(_head):
 		return _failure("head_tracking_missing", "Head tracking is unavailable")
 
-	var left := _evaluate_hand(&"left", _condition.left_hand_requirement)
-	if not bool(left.get("valid", false)):
-		return left
-	var right := _evaluate_hand(&"right", _condition.right_hand_requirement)
-	if not bool(right.get("valid", false)):
-		return right
+	var optical_required := _condition.requires_optical_hands()
+	for entry: Array in [
+		[&"left", _left_input_node],
+		[&"right", _right_input_node],
+	]:
+		var hand_result := _evaluate_hand(StringName(entry[0]), entry[1] as Node, optical_required)
+		if not bool(hand_result.get("valid", false)):
+			return hand_result
 
-	if _condition.require_external_joypad and Input.get_connected_joypads().is_empty():
-		return _failure("external_joystick_missing", "Connect the finger joystick")
+	if _condition.uses_external_joystick():
+		if StudyJoypadResolver.find_name_contains(_condition.joypad_name_contains) < 0:
+			return _failure("external_joystick_missing", "Connect the finger joystick")
 
 	if _profile == SpatialProfile.FREE_MOVEMENT:
-		return {"valid": true, "message": "Input verified — natural reaching allowed", "details": {
-			"spatial_constraint": "free_movement",
-		}}
+		return {"valid": true, "message": "Input verified"}
 
 	var displacement := _horizontal_displacement()
 	var details := {
@@ -151,53 +143,68 @@ func _evaluate() -> Dictionary:
 		"maximum_displacement_m": panel_max_distance_m,
 	}
 	if displacement > panel_max_distance_m:
-		return _failure("spatial_boundary", "Return to the blue floor marker", details)
+		return _failure("spatial_boundary", "Return to the blue marker", details)
 	if displacement > panel_warning_distance_m:
-		return {"valid": true, "message": "Return to the blue floor marker", "details": details}
-	return {"valid": true, "message": "Stand on the blue marker while input is verified", "details": details}
+		return {"valid": true, "message": "Move back toward the blue marker", "details": details}
+	return {"valid": true, "message": "Hold this position", "details": details}
 
 
-func _evaluate_hand(side: StringName, requirement: int) -> Dictionary:
-	if requirement == StudyConditionDefinition.TrackingRequirement.IGNORE:
-		return {"valid": true}
-	var tracker_path := "/user/hand_tracker/%s" % String(side)
-	var tracker := XRServer.get_tracker(tracker_path) as XRHandTracker
-	if not tracker or not tracker.has_tracking_data:
-		if requirement == StudyConditionDefinition.TrackingRequirement.CONTROLLER and _controller_node_active(side):
+func _evaluate_hand(side: StringName, input_node: Node, optical_required: bool) -> Dictionary:
+	# Prefer GXDK's own source decision. GXDKCollisionHand already knows whether
+	# its active target is the optical hand tracker or the controller fallback.
+	if is_instance_valid(input_node) and input_node.has_method("get_is_hand_tracking"):
+		var has_tracking := (
+			bool(input_node.call("get_has_tracking_data"))
+			if input_node.has_method("get_has_tracking_data")
+			else false
+		)
+		if not has_tracking:
+			return _wrong_source(side, optical_required, "not_tracked")
+		var is_optical := bool(input_node.call("get_is_hand_tracking"))
+		if is_optical == optical_required:
 			return {"valid": true}
-		var device := "controller" if requirement == StudyConditionDefinition.TrackingRequirement.CONTROLLER else "hand tracking"
-		return _failure("tracking_missing", "Show the %s %s" % [String(side), device], {
-			"side": String(side),
-			"required": StudyConditionDefinition.tracking_requirement_name(requirement),
-			"observed": "not_tracked",
-		})
+		return _wrong_source(side, optical_required, "optical_hand" if is_optical else "controller")
 
-	var source := tracker.hand_tracking_source
-	var observed := _source_name(source)
-	var valid := false
-	if requirement == StudyConditionDefinition.TrackingRequirement.CONTROLLER:
-		valid = source == XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER
-	elif requirement == StudyConditionDefinition.TrackingRequirement.OPTICAL_HAND:
-		valid = source == XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
-		valid = valid or (accept_unknown_as_optical and source == XRHandTracker.HAND_TRACKING_SOURCE_UNKNOWN)
-	if valid:
+	# Fallback for a host rig that exposes XRHandTracker but is not a
+	# GXDKCollisionHand.
+	var tracker := XRServer.get_tracker("/user/hand_tracker/%s" % String(side)) as XRHandTracker
+	if tracker and tracker.has_tracking_data:
+		var source := tracker.hand_tracking_source
+		var valid := (
+			source == XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
+			if optical_required
+			else source == XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER
+		)
+		if valid:
+			return {"valid": true}
+		return _wrong_source(side, optical_required, _source_name(source))
+
+	# Some non-GXDK rigs expose controllers without an XRHandTracker.
+	if not optical_required and _controller_node_active(input_node):
 		return {"valid": true}
+	return _wrong_source(side, optical_required, "not_tracked")
 
-	var required := StudyConditionDefinition.tracking_requirement_name(requirement)
-	var instruction := "Pick up the %s controller" % String(side)
-	if requirement == StudyConditionDefinition.TrackingRequirement.OPTICAL_HAND:
-		instruction = "Put down the %s controller and show your %s hand" % [String(side), String(side)]
-	return _failure("wrong_input_modality", instruction, {
+
+func _wrong_source(side: StringName, optical_required: bool, observed: String) -> Dictionary:
+	var message := "Put down the %s controller and show your %s hand" % [side, side]
+	var required := "optical_hand"
+	if not optical_required:
+		message = "Pick up the %s controller" % side
+		required = "controller"
+	return _failure("wrong_input_modality", message, {
 		"side": String(side),
 		"required": required,
 		"observed": observed,
 	})
 
 
-func _controller_node_active(side: StringName) -> bool:
-	var input_node := _left_input_node if side == &"left" else _right_input_node
+func _controller_node_active(input_node: Node) -> bool:
 	if not is_instance_valid(input_node):
 		return false
+	# GXDKCollisionHand exposes the currently selected controller fallback pose
+	# through this method; no XRController3D has to be a child of the hand.
+	if input_node.has_method("get_has_tracking_data") and bool(input_node.call("get_has_tracking_data")):
+		return true
 	if input_node.has_method("get_is_active") and bool(input_node.call("get_is_active")):
 		return true
 	for child: Node in input_node.find_children("*", "XRController3D", true, false):
@@ -229,19 +236,17 @@ func _failure(reason: String, message: String, details: Dictionary = {}) -> Dict
 func validate_trial_start() -> Dictionary:
 	var errors: Array[String] = []
 	if not _armed:
-		errors.append("Trial guard is not armed for the prepared task.")
+		errors.append("Trial guard is not armed.")
 	elif not is_ready_for_trial():
-		errors.append("Input or spatial guard is not stable: %s" % get_status_text())
+		errors.append("Input or position is not stable: %s" % get_status_text())
 	return {"ok": errors.is_empty(), "errors": errors, "warnings": []}
 
 
 func get_trial_metadata() -> Dictionary:
 	return {
-		"armed": _armed,
-		"ready_stability_seconds": ready_stability_seconds,
-		"violation_debounce_seconds": violation_debounce_seconds,
-		"spatial_profile": "free_movement" if _profile == SpatialProfile.FREE_MOVEMENT else "fixed_panel",
+		"spatial_profile": "free" if _profile == SpatialProfile.FREE_MOVEMENT else "fixed_panel",
 		"reference_head_transform": _reference_head,
-		"status": get_status_text(),
-		"accept_unknown_as_optical": accept_unknown_as_optical,
+		"panel_warning_distance_m": panel_warning_distance_m,
+		"panel_max_distance_m": panel_max_distance_m,
+		"modality_violation_debounce_seconds": VIOLATION_DEBOUNCE_SECONDS,
 	}

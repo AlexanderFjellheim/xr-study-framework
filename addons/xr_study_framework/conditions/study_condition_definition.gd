@@ -1,113 +1,116 @@
 class_name StudyConditionDefinition
 extends Resource
 
-enum TrackingRequirement {
-	IGNORE,
-	CONTROLLER,
-	OPTICAL_HAND,
-}
-
-enum ConfirmationSource {
-	RIGHT_HAND_ACTION,
-	LEFT_HAND_ACTION,
-	INPUT_MAP_ACTION,
-}
-
-## Reproducible description of one experimental input condition.
+## The smallest reproducible description of an input condition.
 ##
-## The four role fields describe which source performs each job. They are
-## labels recorded with the trial; they do not switch Godot nodes themselves.
-## Node rules are optional enforcement for techniques that coexist in one rig.
-@export_group("Identity")
+## Tasks do not branch on this resource. StudyConditionController uses it to
+## select the appropriate stock GXDK movement providers and input bridge, while
+## StudyTrialGuard verifies the tracking source throughout the trial.
+
+enum InputMode {
+	CONTROLLERS,
+	HANDS,
+	HANDS_WITH_FINGER_JOYSTICK,
+}
+
+enum TurnStyle {
+	SNAP,
+	CONTINUOUS,
+}
+
 @export var condition_id: StringName
 @export var display_name := ""
-@export_multiline var summary := ""
+@export_enum("Touch controllers", "Optical hands", "Optical hands + finger joystick") var input_mode: int = InputMode.CONTROLLERS:
+	set(value):
+		input_mode = value
+		notify_property_list_changed()
+@export_enum("Snap", "Continuous") var turn_style: int = TurnStyle.SNAP
 
-@export_group("Inputs used")
-@export var point_with := ""
-@export var select_with := ""
-@export var grab_with := ""
-@export var locomotion_with := ""
-
-@export_group("Live modality requirement")
-## Enforced continuously by StudyTrialGuard. These are deliberately separate
-## from the human-readable role labels above.
-@export_enum("Ignore", "Controller", "Optical hand") var left_hand_requirement: int = TrackingRequirement.IGNORE
-@export_enum("Ignore", "Controller", "Optical hand") var right_hand_requirement: int = TrackingRequirement.IGNORE
-@export_enum("Right hand action", "Left hand action", "InputMap action") var confirmation_source: int = ConfirmationSource.RIGHT_HAND_ACTION
-@export var confirmation_action: StringName = &"trigger"
-
-@export_group("Optional technique enforcement")
-## Paths selected in the Inspector may be relative to this controller. Paths
-## typed by hand may instead be relative to its configured stage root.
-@export var enable_nodes: Array[NodePath] = []
-@export var disable_nodes: Array[NodePath] = []
-
-@export_group("Optional external device check")
-## Leave empty for OpenXR controllers and Monado's QWERTY driver. Use only for
-## a separate Godot joypad such as the finger joystick.
-@export var required_joypad_name_contains := ""
-@export var require_external_joypad := false
-
-@export_group("Recorded configuration")
-## Settings that could change the result: dead zones, thresholds, mappings,
-## calibration values, versions, or an explicit "none" policy.
-@export var configuration: Dictionary = {}
-@export_multiline var notes := ""
+## Only used by the finger-joystick condition. The name prevents another
+## paired gamepad from supplying the study input.
+@export var joypad_name_contains := ""
+@export_range(0, 15, 1) var joypad_x_axis := 0
+@export_range(0, 15, 1) var joypad_y_axis := 1
+@export var joypad_invert_y := true
+@export_range(0, 31, 1) var joypad_confirm_button := 7
+@export_range(0.0, 0.95, 0.01) var joypad_dead_zone := 0.20
 
 
-func to_metadata() -> Dictionary:
-	return {
-		"condition_id": String(condition_id),
-		"display_name": display_name,
-		"summary": summary,
-		"input_roles": get_input_roles(),
-		"live_requirements": {
-			"left": tracking_requirement_name(left_hand_requirement),
-			"right": tracking_requirement_name(right_hand_requirement),
-			"confirmation_source": confirmation_source_name(confirmation_source),
-			"confirmation_action": String(confirmation_action),
-		},
-		"node_rules": {
-			"enable": _paths_to_strings(enable_nodes),
-			"disable": _paths_to_strings(disable_nodes),
-		},
-		"required_joypad_name_contains": required_joypad_name_contains,
-		"require_external_joypad": require_external_joypad,
-		"configuration": configuration,
-		"notes": notes,
-	}
+func _validate_property(property: Dictionary) -> void:
+	if property.name in [
+		"joypad_name_contains",
+		"joypad_x_axis",
+		"joypad_y_axis",
+		"joypad_invert_y",
+		"joypad_confirm_button",
+		"joypad_dead_zone",
+	] and input_mode != InputMode.HANDS_WITH_FINGER_JOYSTICK:
+		property.usage = PROPERTY_USAGE_NONE
+
+
+func requires_optical_hands() -> bool:
+	return input_mode != InputMode.CONTROLLERS
+
+
+func uses_external_joystick() -> bool:
+	return input_mode == InputMode.HANDS_WITH_FINGER_JOYSTICK
 
 
 func get_input_roles() -> Dictionary:
+	match input_mode:
+		InputMode.HANDS:
+			return {
+				"point": "left or right palm pointer",
+				"select": "pinch (trigger)",
+				"grab": "physical contact or grasp (grip)",
+				"move": "left-hand microgestures",
+				"turn": "right-hand swipe left/right",
+			}
+		InputMode.HANDS_WITH_FINGER_JOYSTICK:
+			return {
+				"point": "left or right palm pointer",
+				"select": "finger-joystick button",
+				"grab": "physical contact or grasp (grip)",
+				"move": "finger joystick; left swipes strafe",
+				"turn": "finger joystick horizontal axis",
+			}
 	return {
-		"point": point_with,
-		"select": select_with,
-		"grab": grab_with,
-		"locomotion": locomotion_with,
+		"point": "left or right palm pointer (controller fallback)",
+		"select": "matching controller trigger",
+		"grab": "physical contact or grip",
+		"move": "left controller primary stick",
+		"turn": "right controller primary stick",
 	}
 
 
-func _paths_to_strings(paths: Array[NodePath]) -> Array[String]:
-	var result: Array[String] = []
-	for path: NodePath in paths:
-		result.append(String(path))
-	return result
+func to_metadata() -> Dictionary:
+	var metadata := {
+		"condition_id": String(condition_id),
+		"display_name": display_name,
+		"input_mode": input_mode_name(input_mode),
+		"turn_style": turn_style_name(turn_style),
+		"input_roles": get_input_roles(),
+	}
+	if uses_external_joystick():
+		metadata["finger_joystick"] = {
+			"name_contains": joypad_name_contains,
+			"x_axis": joypad_x_axis,
+			"y_axis": joypad_y_axis,
+			"invert_y": joypad_invert_y,
+			"confirm_button": joypad_confirm_button,
+			"dead_zone": joypad_dead_zone,
+		}
+	return metadata
 
 
-static func tracking_requirement_name(value: int) -> String:
+static func input_mode_name(value: int) -> String:
 	match value:
-		TrackingRequirement.CONTROLLER:
-			return "controller"
-		TrackingRequirement.OPTICAL_HAND:
-			return "optical_hand"
-	return "ignore"
+		InputMode.HANDS:
+			return "optical_hands"
+		InputMode.HANDS_WITH_FINGER_JOYSTICK:
+			return "optical_hands_with_finger_joystick"
+	return "touch_controllers"
 
 
-static func confirmation_source_name(value: int) -> String:
-	match value:
-		ConfirmationSource.LEFT_HAND_ACTION:
-			return "left_hand_action"
-		ConfirmationSource.INPUT_MAP_ACTION:
-			return "input_map_action"
-	return "right_hand_action"
+static func turn_style_name(value: int) -> String:
+	return "continuous" if value == TurnStyle.CONTINUOUS else "snap"

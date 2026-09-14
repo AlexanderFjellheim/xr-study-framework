@@ -10,6 +10,10 @@ pointing_summary.csv,effective_width_px,float,px,4.133 times sample SD of projec
 pointing_selections.csv,projected_endpoint_error_px,float,px,Signed endpoint error projected onto approach axis
 pointing_selections.csv,misses_before_success,integer,count,Misses after target presentation and before success
 pointing_selections.csv,pointer_path_m,float,m,Accumulated pointer path for one acquisition
+pointing_selections.csv,viewing_distance_m,float,m,Actual HMD-to-panel-centre distance at selection
+pointing_selections.csv,panel_view_angle_deg,float,degrees,Off-axis angle between the HMD-to-panel vector and panel normal at selection
+pointing_selections.csv,angular_amplitude_deg,float,degrees,Visual angle between successive radial target centres
+pointing_selections.csv,angular_width_deg,float,degrees,Visual angle subtended by target width
 trials.csv,metric.completion_time_ms,float,ms,Task start to first valid completion
 trials.csv,metric.endpoint_error,float,slider units,Absolute final value minus target
 trials.csv,metric.maximum_overshoot,float,slider units,Maximum excursion beyond target in movement direction
@@ -19,6 +23,12 @@ trials.csv,metric.regrabs,integer,count,Successful pickups after the first picku
 trials.csv,metric.position_error_m,float,m,Distance between object and desired-pose origins at success
 trials.csv,metric.rotation_error_deg,float,degrees,Quaternion angular difference at success
 trials.csv,metric.object_path_m,float,m,Accumulated object-centre path during trial
+trials.csv,metric.physical_contact_only_items,integer,count,Objects completed without GXDK pickup
+trials.csv,metric.bimanual_items,integer,count,Objects held by both GXDK pickup hands simultaneously
+trials.csv,metric.unheld_object_path_m,float,m,Object travel while no GXDK pickup held it
+trials.csv,metric.head_path_m,float,m,Horizontal HMD path including room-scale and artificial movement
+trials.csv,metric.player_body_path_m,float,m,Horizontal GXDK CharacterBody path primarily reflecting artificial locomotion
+manipulation_items.csv,strategy,categorical,,physical_contact pickup contact_and_pickup handover or bimanual
 data_quality.csv,valid_for_primary_analysis,boolean,,True only when no predefined exclusion flag is present
 data_quality.csv,exclusion_flags,string,,Semicolon-separated integrity or primary-metric failures that exclude a session
 data_quality.csv,warning_flags,string,,Semicolon-separated reproducibility replay or sample-coverage warnings that do not automatically exclude

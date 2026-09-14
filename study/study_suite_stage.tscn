@@ -1,7 +1,7 @@
 [gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://study/study_suite_runner.gd" id="1_runner"]
-[ext_resource type="PackedScene" path="res://scenes/player_prefab.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://study/player_prefab.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="3_runtime"]
 [ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/conditions/study_condition_controller.tscn" id="4_condition"]
 [ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_trial_guard.gd" id="5_guard"]
@@ -10,10 +10,10 @@
 [ext_resource type="PackedScene" path="res://study/study_start_marker.tscn" id="8_marker"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(6, 0.1, 6)
+size = Vector3(8, 0.1, 8)
 
 [sub_resource type="BoxShape3D" id="BoxShape_floor"]
-size = Vector3(6, 0.1, 6)
+size = Vector3(8, 0.1, 8)
 
 [sub_resource type="StandardMaterial3D" id="FloorMaterial"]
 albedo_color = Color(0.18, 0.2, 0.23, 1)
@@ -64,8 +64,6 @@ position = Vector3(0, 1.42, -1.55)
 [node name="StudyStartMarker" parent="." instance=ExtResource("8_marker")]
 
 [node name="StudyConditionController" parent="." instance=ExtResource("4_condition")]
-stage_root_path = NodePath("..")
-require_node_rules = true
 
 [node name="StudyTrialGuard" type="Node" parent="."]
 script = ExtResource("5_guard")
@@ -78,6 +76,6 @@ participant_id = "P001"
 condition_id = "controller_only_v1"
 trial_id = "suite_unprepared"
 task_id = "suite"
-experiment_version = "1.1.2-pilot"
+experiment_version = "1.3.0-pilot"
 local_player_path = NodePath("../LocalPlayer")
 auto_start = false

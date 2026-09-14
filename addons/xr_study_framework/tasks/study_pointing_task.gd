@@ -1,21 +1,28 @@
 class_name StudyPointingTask
 extends Control
 
-## Reciprocal target-acquisition task. The first target is an unmeasured anchor;
-## every following selection has a known amplitude and target width.
-@export_group("Task geometry")
-@export_range(1, 100, 1) var measured_selection_count := 12
-@export_range(32.0, 300.0, 1.0) var target_width_px := 96.0
-@export_range(80.0, 800.0, 1.0) var amplitude_px := 520.0
-@export var panel_size_m := Vector2(1.15, 0.72)
+## Nine-target multidirectional Fitts task. Successive targets advance four
+## positions around the ring, producing equal 160-degree movements in changing
+## directions instead of a single repeated left/right axis.
+
+const TARGET_COUNT := 9
+const TARGET_STEP := 4
+const NOMINAL_VIEWING_DISTANCE_M := 1.55
+
+@export_range(1, 100, 1) var measured_selection_count := 18
+@export_range(32.0, 180.0, 1.0) var target_width_px := 80.0
+@export_range(120.0, 620.0, 1.0) var ring_diameter_px := 460.0
+@export var panel_size_m := Vector2(1.2, 1.0)
 
 @onready var instruction_label: Label = $Panel/Margin/VBox/Instruction
 @onready var progress_label: Label = $Panel/Margin/VBox/Progress
 @onready var task_area: Control = $Panel/Margin/VBox/TaskArea
-@onready var left_target: Button = $Panel/Margin/VBox/TaskArea/LeftTarget
-@onready var right_target: Button = $Panel/Margin/VBox/TaskArea/RightTarget
+@onready var target_template: Button = $Panel/Margin/VBox/TaskArea/TargetTemplate
 
 var _runtime: StudyRuntime
+var _head: Node3D
+var _panel_3d: Node3D
+var _targets: Array[Button] = []
 var _active := false
 var _anchor_acquired := false
 var _active_target_index := 0
@@ -33,7 +40,6 @@ var _movement_times_ms: Array[float] = []
 var _endpoint_errors_px: Array[float] = []
 var _total_pointer_path_px := 0.0
 
-## Sampled by StudyTrackable so replay restores the task's visible state.
 var recorded_phase := 0:
 	set(value):
 		recorded_phase = value
@@ -55,25 +61,30 @@ func _ready() -> void:
 	_runtime = StudyRuntime.find(self)
 	if not _runtime:
 		push_error("StudyPointingTask could not find StudyRuntime.")
-		_set_targets_enabled(false)
 		return
-
-	if not _runtime.trial_started.is_connected(_on_trial_started):
-		_runtime.trial_started.connect(_on_trial_started)
-	if not _runtime.trial_stopped.is_connected(_on_trial_stopped):
-		_runtime.trial_stopped.connect(_on_trial_stopped)
-
-	left_target.gui_input.connect(_on_target_gui_input.bind(0))
-	right_target.gui_input.connect(_on_target_gui_input.bind(1))
-	left_target.mouse_entered.connect(_on_target_entered.bind(0))
-	right_target.mouse_entered.connect(_on_target_entered.bind(1))
-	left_target.mouse_exited.connect(_on_target_exited.bind(0))
-	right_target.mouse_exited.connect(_on_target_exited.bind(1))
+	var player := _runtime.get_node_or_null(_runtime.local_player_path)
+	if player:
+		_head = player.get_node_or_null(_runtime.head_path_from_player) as Node3D
+	_panel_3d = get_viewport().get_parent() as Node3D
+	_create_targets()
+	_runtime.trial_started.connect(_on_trial_started)
+	_runtime.trial_stopped.connect(_on_trial_stopped)
 	task_area.gui_input.connect(_on_background_gui_input)
-
-	_active_target_index = 0
 	_layout_targets.call_deferred()
 	_apply_recorded_visual_state()
+
+
+func _create_targets() -> void:
+	for index: int in TARGET_COUNT:
+		var target := target_template.duplicate() as Button
+		target.name = "Target%02d" % index
+		target.visible = true
+		target.gui_input.connect(_on_target_gui_input.bind(index))
+		target.mouse_entered.connect(_on_target_entered.bind(index))
+		target.mouse_exited.connect(_on_target_exited.bind(index))
+		task_area.add_child(target)
+		_targets.append(target)
+	target_template.queue_free()
 
 
 func _on_trial_started(_session_dir: String) -> void:
@@ -93,50 +104,45 @@ func _on_trial_started(_session_dir: String) -> void:
 	recorded_completed_selections = 0
 	recorded_active_target_index = 0
 	recorded_phase = 1
-
 	_layout_targets()
 	_activate_target(0)
-	instruction_label.text = "Select the highlighted anchor target"
+	instruction_label.text = "Select the highlighted anchor"
 	_update_progress()
 	_runtime.record_event(&"pointing_task_configured", _configuration_payload())
 	_runtime.record_event(&"pointing_anchor_presented", {
 		"target_index": 0,
-		"target_center_px": _target_center_viewport(left_target),
+		"target_center_px": _target_center_viewport(_targets[0]),
 	})
 
 
 func _on_trial_stopped(_session_dir: String) -> void:
-	var was_active := _active
 	_active = false
-	if was_active:
-		recorded_phase = 0
 	_set_targets_enabled(false)
 
 
 func _layout_targets() -> void:
-	var width := minf(target_width_px, maxf(16.0, task_area.size.y - 16.0))
-	var usable_amplitude := minf(amplitude_px, maxf(width, task_area.size.x - width - 16.0))
-	var center := task_area.size * 0.5
+	if _targets.is_empty():
+		return
+	var width := minf(target_width_px, maxf(24.0, task_area.size.y * 0.25))
+	var diameter_limit := minf(task_area.size.x, task_area.size.y) - width - 20.0
+	var diameter := minf(ring_diameter_px, maxf(width, diameter_limit))
+	var centre := task_area.size * 0.5
 	var target_size := Vector2(width, width)
-
-	left_target.size = target_size
-	right_target.size = target_size
-	left_target.position = center + Vector2(-0.5 * usable_amplitude, 0.0) - target_size * 0.5
-	right_target.position = center + Vector2(0.5 * usable_amplitude, 0.0) - target_size * 0.5
+	for index: int in _targets.size():
+		var angle := -PI * 0.5 + TAU * float(index) / float(TARGET_COUNT)
+		var offset := Vector2(cos(angle), sin(angle)) * diameter * 0.5
+		_targets[index].size = target_size
+		_targets[index].position = centre + offset - target_size * 0.5
 
 
 func _on_target_gui_input(event: InputEvent, target_index: int) -> void:
 	if not _active or target_index != _active_target_index:
 		return
-
-	var target := _target_for_index(target_index)
 	var event_position := _mouse_event_position(event)
 	if event_position == null:
 		return
-	var local_event_position: Vector2 = event_position
-	var task_position := target.position + local_event_position
+	var task_position := _targets[target_index].position + (event_position as Vector2)
 	_accumulate_pointer_position(task_position)
-
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
@@ -147,11 +153,10 @@ func _on_target_gui_input(event: InputEvent, target_index: int) -> void:
 func _on_background_gui_input(event: InputEvent) -> void:
 	if not _active:
 		return
-
 	var event_position := _mouse_event_position(event)
 	if event_position == null:
 		return
-	var task_position: Vector2 = event_position
+	var task_position := event_position as Vector2
 	_accumulate_pointer_position(task_position)
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
@@ -168,25 +173,27 @@ func _on_background_gui_input(event: InputEvent) -> void:
 
 
 func _submit_hit(task_position: Vector2) -> void:
-	var target := _target_for_index(_active_target_index)
-	var endpoint_viewport := _to_viewport_position(task_position)
+	var target := _targets[_active_target_index]
+	var endpoint := _to_viewport_position(task_position)
 	var target_center := _target_center_viewport(target)
-
 	if not _anchor_acquired:
 		_anchor_acquired = true
 		_runtime.record_event(&"pointing_anchor_selected", {
 			"target_index": _active_target_index,
-			"selection_position_px": endpoint_viewport,
+			"selection_position_px": endpoint,
 		})
-		_begin_measured_target(1, task_position)
+		_begin_measured_target(_next_target(_active_target_index), task_position)
 		return
 
 	var movement_time_ms := float(Time.get_ticks_usec() - _target_presented_us) / 1000.0
-	var endpoint_error_px := endpoint_viewport.distance_to(target_center)
+	var endpoint_error_px := endpoint.distance_to(target_center)
 	var movement_axis := (target_center - _movement_start_viewport).normalized()
-	var projected_endpoint_error_px := (endpoint_viewport - target_center).dot(movement_axis)
-	var amplitude_m := _pixels_to_metres_x(_effective_amplitude_px())
+	var projected_error_px := (endpoint - target_center).dot(movement_axis)
+	var amplitude_px := _movement_start_viewport.distance_to(target_center)
+	var amplitude_m := _pixels_to_metres_x(amplitude_px)
 	var width_m := _pixels_to_metres_x(_effective_target_width_px())
+	var view_geometry := _view_geometry()
+	var viewing_distance := float(view_geometry["distance_m"])
 	var metrics := {
 		"selection_index": _completed_selections,
 		"target_index": _active_target_index,
@@ -196,38 +203,38 @@ func _submit_hit(task_position: Vector2) -> void:
 		"target_exits": _target_exits,
 		"pointer_path_px": _pointer_path_px,
 		"pointer_path_m": _pixels_to_metres_x(_pointer_path_px),
-		"selection_position_px": endpoint_viewport,
+		"selection_position_px": endpoint,
 		"movement_start_position_px": _movement_start_viewport,
 		"movement_axis_unit": movement_axis,
 		"target_center_px": target_center,
 		"endpoint_error_px": endpoint_error_px,
-		"projected_endpoint_error_px": projected_endpoint_error_px,
+		"projected_endpoint_error_px": projected_error_px,
 		"endpoint_error_m": _pixels_to_metres_x(endpoint_error_px),
-		"amplitude_px": _effective_amplitude_px(),
+		"amplitude_px": amplitude_px,
 		"target_width_px": _effective_target_width_px(),
 		"amplitude_m": amplitude_m,
 		"target_width_m": width_m,
-		"nominal_id_bits": _nominal_index_of_difficulty(),
+		"viewing_distance_m": viewing_distance,
+		"panel_view_angle_deg": view_geometry["angle_deg"],
+		"angular_amplitude_deg": _angular_size_deg(amplitude_m, viewing_distance),
+		"angular_width_deg": _angular_size_deg(width_m, viewing_distance),
+		"nominal_id_bits": _index_of_difficulty(amplitude_px, _effective_target_width_px()),
 	}
-
 	_runtime.record_event(&"pointing_selection_succeeded", metrics)
 	_movement_times_ms.append(movement_time_ms)
 	_endpoint_errors_px.append(endpoint_error_px)
 	_total_pointer_path_px += _pointer_path_px
 	_completed_selections += 1
 	recorded_completed_selections = _completed_selections
-
 	if _completed_selections >= measured_selection_count:
 		_complete_task()
-		return
-
-	_begin_measured_target(1 - _active_target_index, task_position)
+	else:
+		_begin_measured_target(_next_target(_active_target_index), task_position)
 
 
 func _begin_measured_target(target_index: int, pointer_start: Vector2) -> void:
 	_active_target_index = target_index
 	recorded_active_target_index = target_index
-	recorded_completed_selections = _completed_selections
 	recorded_phase = 2
 	_target_misses = 0
 	_target_entries = 0
@@ -240,14 +247,19 @@ func _begin_measured_target(target_index: int, pointer_start: Vector2) -> void:
 	_activate_target(target_index)
 	instruction_label.text = "Select the highlighted target"
 	_update_progress()
+	var target_center := _target_center_viewport(_targets[target_index])
+	var amplitude_px := _movement_start_viewport.distance_to(target_center)
+	var view_geometry := _view_geometry()
 	_runtime.record_event(&"pointing_target_presented", {
 		"selection_index": _completed_selections,
 		"target_index": target_index,
-		"target_center_px": _target_center_viewport(_target_for_index(target_index)),
+		"target_center_px": target_center,
 		"movement_start_position_px": _movement_start_viewport,
-		"amplitude_px": _effective_amplitude_px(),
+		"amplitude_px": amplitude_px,
 		"target_width_px": _effective_target_width_px(),
-		"nominal_id_bits": _nominal_index_of_difficulty(),
+		"viewing_distance_m": view_geometry["distance_m"],
+		"panel_view_angle_deg": view_geometry["angle_deg"],
+		"nominal_id_bits": _index_of_difficulty(amplitude_px, _effective_target_width_px()),
 	})
 
 
@@ -256,8 +268,8 @@ func _complete_task() -> void:
 	recorded_phase = 3
 	_set_targets_enabled(false)
 	instruction_label.text = "Pointing task complete"
-	update_minimum_size()
 	_runtime.complete_task(true, {
+		"layout": "radial_9",
 		"measured_selections": _completed_selections,
 		"total_misses": _total_misses,
 		"error_rate": float(_total_misses) / float(maxi(1, _completed_selections + _total_misses)),
@@ -266,9 +278,6 @@ func _complete_task() -> void:
 		"mean_endpoint_error_m": _pixels_to_metres_x(_mean(_endpoint_errors_px)),
 		"total_pointer_path_px": _total_pointer_path_px,
 		"total_pointer_path_m": _pixels_to_metres_x(_total_pointer_path_px),
-		"amplitude_px": _effective_amplitude_px(),
-		"target_width_px": _effective_target_width_px(),
-		"nominal_id_bits": _nominal_index_of_difficulty(),
 	})
 
 
@@ -292,6 +301,46 @@ func _on_target_exited(target_index: int) -> void:
 	})
 
 
+func _activate_target(index: int) -> void:
+	for target_index: int in _targets.size():
+		var enabled := target_index == index
+		_targets[target_index].disabled = not enabled
+		_targets[target_index].mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
+		_targets[target_index].modulate = Color.WHITE if enabled else Color(0.25, 0.28, 0.33, 0.55)
+
+
+func _set_targets_enabled(enabled: bool) -> void:
+	for target: Button in _targets:
+		target.disabled = not enabled
+		target.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
+
+
+func _apply_recorded_visual_state() -> void:
+	if _targets.is_empty():
+		return
+	if recorded_phase == 1:
+		instruction_label.text = "Select the highlighted anchor"
+		_activate_target(recorded_active_target_index)
+	elif recorded_phase == 2:
+		instruction_label.text = "Select the highlighted target"
+		_activate_target(recorded_active_target_index)
+	elif recorded_phase == 3:
+		instruction_label.text = "Pointing task complete"
+		_set_targets_enabled(false)
+	else:
+		instruction_label.text = "Waiting for the trial to start"
+		_set_targets_enabled(false)
+	_update_progress()
+
+
+func _update_progress() -> void:
+	progress_label.text = "%d / %d" % [recorded_completed_selections, measured_selection_count]
+
+
+func _next_target(index: int) -> int:
+	return (index + TARGET_STEP) % TARGET_COUNT
+
+
 func _accumulate_pointer_position(position_in_task_area: Vector2) -> void:
 	if _has_pointer_position:
 		_pointer_path_px += position_in_task_area.distance_to(_last_pointer_position)
@@ -307,26 +356,6 @@ func _mouse_event_position(event: InputEvent) -> Variant:
 	return null
 
 
-func _activate_target(index: int) -> void:
-	left_target.disabled = index != 0
-	right_target.disabled = index != 1
-	left_target.mouse_filter = Control.MOUSE_FILTER_STOP if index == 0 else Control.MOUSE_FILTER_IGNORE
-	right_target.mouse_filter = Control.MOUSE_FILTER_STOP if index == 1 else Control.MOUSE_FILTER_IGNORE
-	left_target.modulate = Color.WHITE if index == 0 else Color(0.28, 0.31, 0.36, 1.0)
-	right_target.modulate = Color.WHITE if index == 1 else Color(0.28, 0.31, 0.36, 1.0)
-
-
-func _set_targets_enabled(enabled: bool) -> void:
-	left_target.disabled = not enabled
-	right_target.disabled = not enabled
-	left_target.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
-	right_target.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
-
-
-func _target_for_index(index: int) -> Button:
-	return left_target if index == 0 else right_target
-
-
 func _target_center_viewport(target: Control) -> Vector2:
 	return target.global_position + target.size * 0.5
 
@@ -336,69 +365,47 @@ func _to_viewport_position(task_position: Vector2) -> Vector2:
 
 
 func _effective_target_width_px() -> float:
-	return left_target.size.x
-
-
-func _effective_amplitude_px() -> float:
-	return left_target.position.distance_to(right_target.position)
+	return _targets[0].size.x if not _targets.is_empty() else target_width_px
 
 
 func _pixels_to_metres_x(value_px: float) -> float:
-	if size.x <= 0.0:
-		return 0.0
-	return value_px * panel_size_m.x / size.x
+	return value_px * panel_size_m.x / size.x if size.x > 0.0 else 0.0
 
 
-func _nominal_index_of_difficulty() -> float:
-	var width := maxf(_effective_target_width_px(), 0.001)
-	return log(_effective_amplitude_px() / width + 1.0) / log(2.0)
+func _angular_size_deg(size_m: float, distance_m: float) -> float:
+	return rad_to_deg(2.0 * atan2(size_m * 0.5, maxf(distance_m, 0.001)))
+
+
+func _view_geometry() -> Dictionary:
+	if not is_instance_valid(_head) or not is_instance_valid(_panel_3d):
+		return {"distance_m": NOMINAL_VIEWING_DISTANCE_M, "angle_deg": 0.0}
+	var to_head := _head.global_position - _panel_3d.global_position
+	var distance := to_head.length()
+	if distance <= 0.001:
+		return {"distance_m": NOMINAL_VIEWING_DISTANCE_M, "angle_deg": 0.0}
+	var panel_normal := _panel_3d.global_basis.z.normalized()
+	var cosine := clampf(absf(to_head.normalized().dot(panel_normal)), 0.0, 1.0)
+	return {
+		"distance_m": distance,
+		"angle_deg": rad_to_deg(acos(cosine)),
+	}
+
+
+func _index_of_difficulty(amplitude: float, width: float) -> float:
+	return log(amplitude / maxf(width, 0.001) + 1.0) / log(2.0)
 
 
 func _configuration_payload() -> Dictionary:
 	return {
+		"layout": "radial_9",
+		"target_count": TARGET_COUNT,
+		"target_step": TARGET_STEP,
 		"measured_selection_count": measured_selection_count,
-		"amplitude_px": _effective_amplitude_px(),
+		"ring_diameter_px": ring_diameter_px,
 		"target_width_px": _effective_target_width_px(),
-		"amplitude_m": _pixels_to_metres_x(_effective_amplitude_px()),
-		"target_width_m": _pixels_to_metres_x(_effective_target_width_px()),
 		"panel_size_m": panel_size_m,
-		"viewport_size_px": size,
-		"nominal_id_bits": _nominal_index_of_difficulty(),
-		"first_target_is_unmeasured_anchor": true,
+		"nominal_viewing_distance_m": NOMINAL_VIEWING_DISTANCE_M,
 	}
-
-
-func _update_progress() -> void:
-	progress_label.text = "%d / %d measured selections" % [
-		_completed_selections,
-		measured_selection_count,
-	]
-
-
-func _apply_recorded_visual_state() -> void:
-	match recorded_phase:
-		1:
-			_activate_target(recorded_active_target_index)
-			instruction_label.text = "Select the highlighted anchor target"
-			progress_label.text = "0 / %d measured selections" % measured_selection_count
-		2:
-			_activate_target(recorded_active_target_index)
-			instruction_label.text = "Select the highlighted target"
-			progress_label.text = "%d / %d measured selections" % [
-				recorded_completed_selections,
-				measured_selection_count,
-			]
-		3:
-			_set_targets_enabled(false)
-			instruction_label.text = "Pointing task complete"
-			progress_label.text = "%d / %d measured selections" % [
-				recorded_completed_selections,
-				measured_selection_count,
-			]
-		_:
-			_set_targets_enabled(false)
-			instruction_label.text = "Waiting for the trial to start"
-			progress_label.text = ""
 
 
 func _mean(values: Array[float]) -> float:

@@ -8,10 +8,10 @@
 
 [node name="StudyPointingTask3D" type="Node3D"]
 script = ExtResource("5_wrapper")
-panel_size = Vector2(1.15, 0.72)
+panel_size = Vector2(1.2, 1)
 
 [node name="Viewport" parent="." instance=ExtResource("1_viewport")]
-size = Vector2i(960, 620)
+size = Vector2i(960, 800)
 transparent_bg = false
 script = ExtResource("2_limiter")
 target_fps = 90
@@ -20,7 +20,7 @@ target_fps = 90
 
 [node name="Display" type="Node3D" parent="."]
 script = ExtResource("3_display")
-display_size = Vector2(1.15, 0.72)
+display_size = Vector2(1.2, 1)
 display_viewport = NodePath("../Viewport")
 unshaded = true
 linear_filtering = true

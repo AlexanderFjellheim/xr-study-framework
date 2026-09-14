@@ -1,293 +1,457 @@
 class_name StudyGrabPlaceTask
 extends Node3D
 
-@export var object_id: StringName = &"placement_cube_01"
-@export var target_id: StringName = &"placement_target_01"
-@export var object_path := NodePath("Object")
-@export var target_area_path := NodePath("Target")
-@export var desired_pose_path := NodePath("Target/DesiredPose")
-@export_range(0.0, 1.0, 0.05) var settle_time_seconds := 0.2
-@export_group("Success tolerances")
-@export_range(0.01, 1.0, 0.01) var position_tolerance_m := 0.18
-@export var require_rotation_match := false
-@export_range(1.0, 180.0, 1.0) var rotation_tolerance_deg := 30.0
+## Open navigation/manipulation course. All objects remain physically
+## interactive and may be moved by contact, one-hand pickup, two-hand pickup or
+## handover. The task records the strategy instead of declaring one illegal.
+
+@export_range(0.5, 1.5, 0.05) var route_scale := 1.0
+@export_range(0.1, 1.0, 0.05) var settle_time_seconds := 0.30
+@export_range(0.01, 0.5, 0.01) var position_tolerance_m := 0.12
+@export var require_rotation_match := true
+@export_range(1.0, 180.0, 1.0) var rotation_tolerance_deg := 25.0
 
 var _runtime: StudyRuntime
 var _recorder: StudyRecorder
 var _pickup_observer: StudyPickupObserver
-var _object: PhysicsBody3D
-var _target_area: Area3D
-var _desired_pose: Node3D
+var _instruction: Label3D
+var _objects: Array[RigidBody3D] = []
+var _targets: Array[Area3D] = []
+var _desired_poses: Array[Node3D] = []
+var _object_ids: Array[StringName] = []
+var _start_transforms: Array[Transform3D] = []
+var _completed: Array[bool] = []
+var _settle_seconds: Array[float] = []
+var _pickups: Array[int] = []
+var _drops: Array[int] = []
+var _target_entries: Array[int] = []
+var _target_exits: Array[int] = []
+var _failed_placements: Array[int] = []
+var _max_hands_holding: Array[int] = []
+var _pickup_sources: Array[Dictionary] = []
+var _object_paths: Array[float] = []
+var _held_paths: Array[float] = []
+var _unheld_paths: Array[float] = []
+var _previous_object_positions: Array[Vector3] = []
+var _entry_checked: Array[bool] = []
+var _item_metrics: Array[Dictionary] = []
+var _head: Node3D
+var _player_body: Node3D
 var _left_hand: Node3D
 var _right_hand: Node3D
-var _active := false
-var _task_start_us := 0
-var _grab_attempts := 0
-var _successful_pickups := 0
-var _regrabs := 0
-var _drops := 0
-var _failed_releases := 0
-var _target_entries := 0
-var _target_exits := 0
-var _last_source := StringName()
-var _last_grab_attempt_key := ""
-var _object_path_m := 0.0
+var _previous_head := Vector3.ZERO
+var _previous_player := Vector3.ZERO
+var _previous_left := Vector3.ZERO
+var _previous_right := Vector3.ZERO
+var _head_path_m := 0.0
+var _player_path_m := 0.0
 var _left_hand_path_m := 0.0
 var _right_hand_path_m := 0.0
-var _previous_object_position := Vector3.ZERO
-var _previous_left_position := Vector3.ZERO
-var _previous_right_position := Vector3.ZERO
-var _has_previous_object := false
-var _has_previous_left := false
-var _has_previous_right := false
-var _prepared_object_transform := Transform3D.IDENTITY
+var _task_start_us := 0
+var _grab_attempts := 0
+var _last_grab_attempt_key := ""
+var _out_of_bounds_resets := 0
+var _active := false
+var _layout_scaled := false
+
+
+func _enter_tree() -> void:
+	if not _layout_scaled:
+		_scale_course_layout()
+		_layout_scaled = true
 
 
 func _ready() -> void:
-	_object = get_node_or_null(object_path) as PhysicsBody3D
-	_target_area = get_node_or_null(target_area_path) as Area3D
-	_desired_pose = get_node_or_null(desired_pose_path) as Node3D
-	if not _object or not _target_area or not _desired_pose:
-		push_error("StudyGrabPlaceTask is missing its object, target area, or desired pose.")
-		return
-	_prepared_object_transform = _object.transform
-	_freeze_and_reset_object()
-
+	_instruction = get_node("Instruction") as Label3D
+	_collect_course_nodes()
+	_reset_all_objects(true)
 	_runtime = StudyRuntime.find(self)
 	if not _runtime:
 		push_error("StudyGrabPlaceTask could not find StudyRuntime.")
 		return
-
 	_pickup_observer = _runtime.get_pickup_observer()
 	_recorder = _runtime.get_node_or_null("Recorder") as StudyRecorder
 	if not _pickup_observer or not _recorder:
-		push_error("StudyGrabPlaceTask could not resolve runtime observers.")
+		push_error("StudyGrabPlaceTask could not find the study observers.")
 		return
-
 	_runtime.trial_started.connect(_on_trial_started)
 	_runtime.trial_stopped.connect(_on_trial_stopped)
 	_pickup_observer.object_picked_up.connect(_on_object_picked_up)
 	_pickup_observer.object_dropped.connect(_on_object_dropped)
 	_recorder.event_recorded.connect(_on_event_recorded)
-	_target_area.body_entered.connect(_on_target_body_entered)
-	_target_area.body_exited.connect(_on_target_body_exited)
-	_resolve_hands()
+	for index: int in _targets.size():
+		_targets[index].body_entered.connect(_on_target_body_entered.bind(index))
+		_targets[index].body_exited.connect(_on_target_body_exited.bind(index))
+	_resolve_player_nodes()
+	_update_instruction()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _active:
 		return
+	_accumulate_participant_paths()
+	for index: int in _objects.size():
+		if _completed[index]:
+			continue
+		var object := _objects[index]
+		var held_count := GXDKPickup.picked_up_count(object)
+		_max_hands_holding[index] = maxi(_max_hands_holding[index], held_count)
+		var step := object.global_position.distance_to(_previous_object_positions[index])
+		if step < 0.5:
+			_object_paths[index] += step
+			if held_count > 0:
+				_held_paths[index] += step
+			else:
+				_unheld_paths[index] += step
+		_previous_object_positions[index] = object.global_position
 
-	_object_path_m += _accumulate_path(_object, _previous_object_position, _has_previous_object)
-	_previous_object_position = _object.global_position
-	_has_previous_object = true
+		if object.global_position.y < -0.5:
+			_out_of_bounds_resets += 1
+			_runtime.record_event(&"placement_object_reset", {
+				"object_id": String(_object_ids[index]),
+				"reason": "out_of_bounds",
+			})
+			_reset_object(index, false)
+			continue
 
-	if is_instance_valid(_left_hand):
-		_left_hand_path_m += _accumulate_path(_left_hand, _previous_left_position, _has_previous_left)
-		_previous_left_position = _left_hand.global_position
-		_has_previous_left = true
-	if is_instance_valid(_right_hand):
-		_right_hand_path_m += _accumulate_path(_right_hand, _previous_right_position, _has_previous_right)
-		_previous_right_position = _right_hand.global_position
-		_has_previous_right = true
+		var inside := _targets[index].overlaps_body(object)
+		var errors := _pose_errors(index)
+		var pose_valid := float(errors["position_error_m"]) <= position_tolerance_m
+		pose_valid = pose_valid and (
+			not _requires_rotation(index)
+			or float(errors["rotation_error_deg"]) <= rotation_tolerance_deg
+		)
+		if inside and held_count == 0 and pose_valid:
+			_settle_seconds[index] += delta
+			if _settle_seconds[index] >= settle_time_seconds:
+				_complete_item(index, errors)
+		elif inside and held_count == 0:
+			_settle_seconds[index] = 0.0
+			if not _entry_checked[index]:
+				_entry_checked[index] = true
+				_failed_placements[index] += 1
+				_runtime.record_event(&"placement_attempt_failed", {
+					"object_id": String(_object_ids[index]),
+					"reason": "pose_tolerance",
+					"position_error_m": errors["position_error_m"],
+					"rotation_error_deg": errors["rotation_error_deg"],
+				})
+		else:
+			_settle_seconds[index] = 0.0
 
 
 func _on_trial_started(_session_dir: String) -> void:
-	_freeze_and_reset_object()
-	_object.freeze = false
-	_object.sleeping = false
+	_reset_trial_state()
+	_reset_all_objects(false)
 	_active = true
 	_task_start_us = Time.get_ticks_usec()
-	_grab_attempts = 0
-	_successful_pickups = 0
-	_regrabs = 0
-	_drops = 0
-	_failed_releases = 0
-	_target_entries = 0
-	_target_exits = 0
-	_last_source = StringName()
-	_last_grab_attempt_key = ""
-	_object_path_m = 0.0
-	_left_hand_path_m = 0.0
-	_right_hand_path_m = 0.0
-	_has_previous_object = false
-	_has_previous_left = false
-	_has_previous_right = false
-	_resolve_hands()
 	_runtime.record_event(&"grab_place_task_configured", {
-		"object_id": String(object_id),
-		"target_id": String(target_id),
-		"object_start_transform": _object.global_transform,
-		"desired_transform": _desired_pose.global_transform,
+		"course_type": "open_navigation_manipulation",
+		"object_ids": _strings(_object_ids),
+		"item_count": _objects.size(),
+		"route_scale": route_scale,
 		"position_tolerance_m": position_tolerance_m,
 		"require_rotation_match": require_rotation_match,
 		"rotation_tolerance_deg": rotation_tolerance_deg,
+		"accepted_strategies": ["physical_contact", "pickup", "handover", "bimanual"],
 	})
+	_update_instruction()
 
 
 func _on_trial_stopped(_session_dir: String) -> void:
 	_active = false
-	if is_instance_valid(_object):
-		_object.freeze = true
-
-
-func _on_event_recorded(event: Dictionary) -> void:
-	if not _active:
-		return
-	var event_type := String(event.get("event_type", ""))
-	var payload: Dictionary = event.get("payload", {})
-	var is_grab_attempt := event_type == "grab_attempted"
-	if event_type == "xr_action_pressed" and String(payload.get("action", "")) == "grip":
-		is_grab_attempt = true
-	if not is_grab_attempt:
-		return
-
-	var attempt_key := "%s:%s" % [event.get("physics_tick", -1), payload.get("source", "unknown")]
-	if attempt_key == _last_grab_attempt_key:
-		return
-	_last_grab_attempt_key = attempt_key
-	_grab_attempts += 1
+	for object: RigidBody3D in _objects:
+		object.freeze = true
 
 
 func _on_object_picked_up(object: PhysicsBody3D, study_id: StringName, source_id: StringName) -> void:
-	if not _active or object != _object or study_id != object_id:
+	var index := _objects.find(object)
+	if not _active or index < 0 or _completed[index]:
 		return
-	_successful_pickups += 1
-	if _successful_pickups > 1:
-		_regrabs += 1
-	_last_source = source_id
+	_pickups[index] += 1
+	_pickup_sources[index][String(source_id)] = true
 	_runtime.record_event(&"placement_object_acquired", {
-		"object_id": String(object_id),
+		"object_id": String(study_id),
 		"source": String(source_id),
-		"pickup_number": _successful_pickups,
+		"pickup_number": _pickups[index],
 	})
 
 
-func _on_object_dropped(object: PhysicsBody3D, study_id: StringName, source_id: StringName) -> void:
-	if not _active or object != _object or study_id != object_id:
+func _on_object_dropped(object: PhysicsBody3D, _study_id: StringName, _source_id: StringName) -> void:
+	var index := _objects.find(object)
+	if not _active or index < 0 or _completed[index]:
 		return
-	# A two-hand release emits once per hand. Evaluate only the final release.
-	if GXDKPickup.picked_up_by(object) != null:
-		return
-	_drops += 1
-	_last_source = source_id
-	_evaluate_drop.call_deferred(object)
+	if GXDKPickup.picked_up_count(object) == 0:
+		_drops[index] += 1
 
 
-func _evaluate_drop(object: PhysicsBody3D) -> void:
-	if settle_time_seconds > 0.0:
-		await get_tree().create_timer(settle_time_seconds).timeout
-	if not _active or not is_instance_valid(object):
+func _on_event_recorded(event: Dictionary) -> void:
+	if not _active or String(event.get("event_type", "")) != "xr_action_pressed":
 		return
-	if GXDKPickup.picked_up_by(object) != null:
+	var payload := event.get("payload", {}) as Dictionary
+	if String(payload.get("action", "")) != "grip_click":
 		return
+	var key := "%s:%s" % [event.get("physics_tick", -1), payload.get("source", "unknown")]
+	if key != _last_grab_attempt_key:
+		_last_grab_attempt_key = key
+		_grab_attempts += 1
 
-	if not _target_area.overlaps_body(object):
-		_failed_releases += 1
-		_runtime.record_event(&"placement_attempt_failed", {
-			"target_id": String(target_id),
-			"object_id": String(object_id),
-			"source": String(_last_source),
-			"reason": "released_outside_target",
-			"attempt": _failed_releases,
-		})
-		return
 
-	var position_error := object.global_position.distance_to(_desired_pose.global_position)
-	var object_rotation := object.global_basis.orthonormalized().get_rotation_quaternion()
-	var target_rotation := _desired_pose.global_basis.orthonormalized().get_rotation_quaternion()
-	var rotation_error_deg := rad_to_deg(object_rotation.angle_to(target_rotation))
-	var position_valid := position_error <= position_tolerance_m
-	var rotation_valid := not require_rotation_match or rotation_error_deg <= rotation_tolerance_deg
-	if not position_valid or not rotation_valid:
-		_failed_releases += 1
-		_runtime.record_event(&"placement_attempt_failed", {
-			"target_id": String(target_id),
-			"object_id": String(object_id),
-			"source": String(_last_source),
-			"reason": "position_tolerance" if not position_valid else "rotation_tolerance",
-			"attempt": _failed_releases,
-			"position_error_m": position_error,
-			"position_tolerance_m": position_tolerance_m,
-			"rotation_error_deg": rotation_error_deg,
-			"rotation_tolerance_deg": rotation_tolerance_deg,
-		})
+func _on_target_body_entered(body: Node3D, target_index: int) -> void:
+	if not _active or body != _objects[target_index] or _completed[target_index]:
 		return
-	var completion_time_ms := float(Time.get_ticks_usec() - _task_start_us) / 1000.0
+	_target_entries[target_index] += 1
+	_entry_checked[target_index] = false
+	_runtime.record_event(&"target_entered", {
+		"object_id": String(_object_ids[target_index]),
+		"target_index": target_index,
+	})
+
+
+func _on_target_body_exited(body: Node3D, target_index: int) -> void:
+	if not _active or body != _objects[target_index] or _completed[target_index]:
+		return
+	_target_exits[target_index] += 1
+	_entry_checked[target_index] = false
+	_runtime.record_event(&"target_exited", {
+		"object_id": String(_object_ids[target_index]),
+		"target_index": target_index,
+	})
+
+
+func _complete_item(index: int, errors: Dictionary) -> void:
+	_completed[index] = true
+	var strategy := _strategy_for(index)
+	var item := {
+		"course_index": index,
+		"object_id": String(_object_ids[index]),
+		"target_id": String(_targets[index].name),
+		"completion_time_ms": float(Time.get_ticks_usec() - _task_start_us) / 1000.0,
+		"strategy": strategy,
+		"pickup_count": _pickups[index],
+		"drop_count": _drops[index],
+		"pickup_sources": _pickup_sources[index].keys(),
+		"max_simultaneous_hands": _max_hands_holding[index],
+		"failed_placements": _failed_placements[index],
+		"target_entries": _target_entries[index],
+		"target_exits": _target_exits[index],
+		"position_error_m": errors["position_error_m"],
+		"rotation_error_deg": errors["rotation_error_deg"],
+		"object_path_m": _object_paths[index],
+		"held_object_path_m": _held_paths[index],
+		"unheld_object_path_m": _unheld_paths[index],
+	}
+	_item_metrics[index] = item
+	_runtime.record_event(&"placement_item_succeeded", item)
+	_update_instruction()
+	if _completed.count(true) == _completed.size():
+		_complete_task()
+
+
+func _complete_task() -> void:
+	_active = false
+	var total_pickups := 0
+	var total_drops := 0
+	var total_failed := 0
+	var total_entries := 0
+	var total_exits := 0
+	var total_object_path := 0.0
+	var total_unheld_path := 0.0
+	var physical_only := 0
+	var bimanual := 0
+	var max_position_error := 0.0
+	for index: int in _objects.size():
+		total_pickups += _pickups[index]
+		total_drops += _drops[index]
+		total_failed += _failed_placements[index]
+		total_entries += _target_entries[index]
+		total_exits += _target_exits[index]
+		total_object_path += _object_paths[index]
+		total_unheld_path += _unheld_paths[index]
+		physical_only += 1 if _pickups[index] == 0 else 0
+		bimanual += 1 if _max_hands_holding[index] >= 2 else 0
+		max_position_error = maxf(max_position_error, float(_item_metrics[index]["position_error_m"]))
+	var regrabs := maxi(0, total_pickups - (_objects.size() - physical_only))
 	var metrics := {
-		"target_id": String(target_id),
-		"object_id": String(object_id),
-		"source": String(_last_source),
-		"completion_time_ms": completion_time_ms,
+		"course_type": "open_navigation_manipulation",
+		"item_count": _objects.size(),
+		"completion_time_ms": float(Time.get_ticks_usec() - _task_start_us) / 1000.0,
 		"grab_attempts": _grab_attempts,
-		"successful_pickups": _successful_pickups,
-		"missed_grabs": maxi(0, _grab_attempts - _successful_pickups),
-		"regrabs": _regrabs,
-		"drops": _drops,
-		"failed_releases": _failed_releases,
-		"target_entries": _target_entries,
-		"target_exits": _target_exits,
-		"corrective_actions": _failed_releases + _regrabs + _target_exits,
-		"position_error_m": position_error,
-		"position_tolerance_m": position_tolerance_m,
-		"rotation_error_deg": rotation_error_deg,
-		"rotation_tolerance_deg": rotation_tolerance_deg,
-		"rotation_match_required": require_rotation_match,
-		"object_path_m": _object_path_m,
+		"successful_pickups": total_pickups,
+		"regrabs": regrabs,
+		"drops": total_drops,
+		"failed_releases": total_failed,
+		"target_entries": total_entries,
+		"target_exits": total_exits,
+		"corrective_actions": regrabs + total_failed + total_exits + _out_of_bounds_resets,
+		"position_error_m": max_position_error,
+		"physical_contact_only_items": physical_only,
+		"bimanual_items": bimanual,
+		"object_path_m": total_object_path,
+		"unheld_object_path_m": total_unheld_path,
+		"head_path_m": _head_path_m,
+		"player_body_path_m": _player_path_m,
 		"left_hand_path_m": _left_hand_path_m,
 		"right_hand_path_m": _right_hand_path_m,
 	}
-	_active = false
+	_instruction.text = "Course complete"
 	_runtime.record_event(&"placement_succeeded", metrics)
 	_runtime.complete_task(true, metrics)
 
 
-func _on_target_body_entered(body: Node3D) -> void:
-	if not _active or body != _object:
+func _strategy_for(index: int) -> String:
+	if _pickups[index] == 0:
+		return "physical_contact"
+	if _max_hands_holding[index] >= 2:
+		return "bimanual"
+	if _pickup_sources[index].size() > 1:
+		return "handover"
+	if _unheld_paths[index] > 0.03:
+		return "contact_and_pickup"
+	return "pickup"
+
+
+func _pose_errors(index: int) -> Dictionary:
+	var object := _objects[index]
+	var desired := _desired_poses[index]
+	return {
+		"position_error_m": object.global_position.distance_to(desired.global_position),
+		"rotation_error_deg": rad_to_deg(
+			object.global_basis.orthonormalized().get_rotation_quaternion().angle_to(
+				desired.global_basis.orthonormalized().get_rotation_quaternion()
+			)
+		),
+	}
+
+
+func _requires_rotation(index: int) -> bool:
+	# A sphere has no meaningful yaw.
+	return require_rotation_match and index != 1
+
+
+func _collect_course_nodes() -> void:
+	_objects.assign([
+		get_node("Objects/CubeObject"),
+		get_node("Objects/SphereObject"),
+		get_node("Objects/CylinderObject"),
+	])
+	_targets.assign([
+		get_node("Targets/CubeTarget"),
+		get_node("Targets/SphereTarget"),
+		get_node("Targets/CylinderTarget"),
+	])
+	for target: Area3D in _targets:
+		_desired_poses.append(target.get_node("DesiredPose") as Node3D)
+	for object: RigidBody3D in _objects:
+		_start_transforms.append(object.transform)
+		var trackable := StudyTrackable.find_for_node(object)
+		_object_ids.append(trackable.study_id if trackable else StringName(object.name))
+
+
+func _scale_course_layout() -> void:
+	for root_name: String in ["Pedestals", "Objects", "Targets"]:
+		var root := get_node_or_null(root_name)
+		if not root:
+			continue
+		for child: Node in root.get_children():
+			if child is Node3D:
+				var point := (child as Node3D).position
+				point.x *= route_scale
+				point.z *= route_scale
+				(child as Node3D).position = point
+
+
+func _reset_trial_state() -> void:
+	_completed.assign([false, false, false])
+	_settle_seconds.assign([0.0, 0.0, 0.0])
+	_pickups.assign([0, 0, 0])
+	_drops.assign([0, 0, 0])
+	_target_entries.assign([0, 0, 0])
+	_target_exits.assign([0, 0, 0])
+	_failed_placements.assign([0, 0, 0])
+	_max_hands_holding.assign([0, 0, 0])
+	_pickup_sources.assign([{}, {}, {}])
+	_object_paths.assign([0.0, 0.0, 0.0])
+	_held_paths.assign([0.0, 0.0, 0.0])
+	_unheld_paths.assign([0.0, 0.0, 0.0])
+	_entry_checked.assign([false, false, false])
+	_item_metrics.assign([{}, {}, {}])
+	_previous_object_positions.clear()
+	for object: RigidBody3D in _objects:
+		_previous_object_positions.append(object.global_position)
+	_head_path_m = 0.0
+	_player_path_m = 0.0
+	_left_hand_path_m = 0.0
+	_right_hand_path_m = 0.0
+	_previous_head = _head.global_position if is_instance_valid(_head) else Vector3.ZERO
+	_previous_player = _player_body.global_position if is_instance_valid(_player_body) else Vector3.ZERO
+	_previous_left = _left_hand.global_position if is_instance_valid(_left_hand) else Vector3.ZERO
+	_previous_right = _right_hand.global_position if is_instance_valid(_right_hand) else Vector3.ZERO
+	_grab_attempts = 0
+	_last_grab_attempt_key = ""
+	_out_of_bounds_resets = 0
+
+
+func _reset_all_objects(frozen: bool) -> void:
+	for index: int in _objects.size():
+		_reset_object(index, frozen)
+
+
+func _reset_object(index: int, frozen: bool) -> void:
+	var object := _objects[index]
+	object.freeze = true
+	object.linear_velocity = Vector3.ZERO
+	object.angular_velocity = Vector3.ZERO
+	object.transform = _start_transforms[index]
+	object.sleeping = false
+	if not frozen:
+		object.set_deferred("freeze", false)
+
+
+func _resolve_player_nodes() -> void:
+	_player_body = _runtime.get_node_or_null(_runtime.local_player_path) as Node3D
+	if not _player_body:
 		return
-	_target_entries += 1
-	_runtime.record_event(&"target_entered", {
-		"target_id": String(target_id),
-		"object_id": String(object_id),
-		"entry_number": _target_entries,
-	})
+	_head = _player_body.get_node_or_null(_runtime.head_path_from_player) as Node3D
+	_left_hand = _player_body.get_node_or_null(_runtime.left_hand_path_from_player) as Node3D
+	_right_hand = _player_body.get_node_or_null(_runtime.right_hand_path_from_player) as Node3D
 
 
-func _on_target_body_exited(body: Node3D) -> void:
-	if not _active or body != _object:
+func _accumulate_participant_paths() -> void:
+	if is_instance_valid(_head):
+		_head_path_m += _horizontal_step(_previous_head, _head.global_position)
+		_previous_head = _head.global_position
+	if is_instance_valid(_player_body):
+		_player_path_m += _horizontal_step(_previous_player, _player_body.global_position)
+		_previous_player = _player_body.global_position
+	if is_instance_valid(_left_hand):
+		_left_hand_path_m += _safe_step(_previous_left, _left_hand.global_position)
+		_previous_left = _left_hand.global_position
+	if is_instance_valid(_right_hand):
+		_right_hand_path_m += _safe_step(_previous_right, _right_hand.global_position)
+		_previous_right = _right_hand.global_position
+
+
+func _horizontal_step(from: Vector3, to: Vector3) -> float:
+	var delta := to - from
+	delta.y = 0.0
+	return delta.length() if delta.length() < 0.5 else 0.0
+
+
+func _safe_step(from: Vector3, to: Vector3) -> float:
+	var distance := from.distance_to(to)
+	return distance if distance < 0.5 else 0.0
+
+
+func _update_instruction() -> void:
+	if not is_instance_valid(_instruction):
 		return
-	_target_exits += 1
-	_runtime.record_event(&"target_exited", {
-		"target_id": String(target_id),
-		"object_id": String(object_id),
-		"exit_number": _target_exits,
-	})
+	var remaining := _completed.size() - _completed.count(true)
+	_instruction.text = "Place all three shapes in their matching targets\nAny order • either hand • contact and pickup are both valid\n%d remaining" % remaining
 
 
-func _resolve_hands() -> void:
-	var player: Node
-	if not _runtime.local_player_path.is_empty():
-		player = _runtime.get_node_or_null(_runtime.local_player_path)
-	if not player:
-		player = get_tree().get_first_node_in_group(&"local_xr_player")
-	if not player and _runtime.get_parent():
-		player = _runtime.get_parent().get_node_or_null("LocalPlayer")
-	if not player:
-		return
-	_left_hand = player.get_node_or_null(_runtime.left_hand_path_from_player) as Node3D
-	_right_hand = player.get_node_or_null(_runtime.right_hand_path_from_player) as Node3D
-
-
-func _accumulate_path(node: Node3D, previous: Vector3, has_previous: bool) -> float:
-	if not is_instance_valid(node) or not has_previous:
-		return 0.0
-	return node.global_position.distance_to(previous)
-
-
-func _freeze_and_reset_object() -> void:
-	if not is_instance_valid(_object):
-		return
-	_object.freeze = true
-	_object.linear_velocity = Vector3.ZERO
-	_object.angular_velocity = Vector3.ZERO
-	_object.transform = _prepared_object_transform
+func _strings(values: Array[StringName]) -> Array[String]:
+	var result: Array[String] = []
+	for value: StringName in values:
+		result.append(String(value))
+	return result
