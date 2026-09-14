@@ -150,46 +150,60 @@ func _evaluate() -> Dictionary:
 
 
 func _evaluate_hand(side: StringName, input_node: Node, optical_required: bool) -> Dictionary:
-	# Prefer GXDK's own source decision. GXDKCollisionHand already knows whether
-	# its active target is the optical hand tracker or the controller fallback.
+	# Meta can keep controller-derived hand joints available while controllers
+	# are active. GXDK's get_is_hand_tracking() therefore answers whether joint
+	# data exists, not which physical source produced it. Godot's source enum is
+	# the authoritative distinction for simultaneous hands/controllers.
+	var tracker := XRServer.get_tracker("/user/hand_tracker/%s" % String(side)) as XRHandTracker
+	if tracker and tracker.has_tracking_data:
+		var source := tracker.hand_tracking_source
+		if (
+			optical_required
+			and source == XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
+		) or (
+			not optical_required
+			and source == XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER
+		):
+			return {"valid": true}
+		return _wrong_source(side, optical_required, _source_name(source))
+
+	# Compatibility fallback for runtimes that do not publish XRHandTracker at
+	# all. It is intentionally not used when a tracker reports UNKNOWN: guessing
+	# would undermine the condition validity check.
 	if is_instance_valid(input_node) and input_node.has_method("get_is_hand_tracking"):
 		var has_tracking := (
 			bool(input_node.call("get_has_tracking_data"))
 			if input_node.has_method("get_has_tracking_data")
 			else false
 		)
-		if not has_tracking:
-			return _wrong_source(side, optical_required, "not_tracked")
-		var is_optical := bool(input_node.call("get_is_hand_tracking"))
-		if is_optical == optical_required:
-			return {"valid": true}
-		return _wrong_source(side, optical_required, "optical_hand" if is_optical else "controller")
-
-	# Fallback for a host rig that exposes XRHandTracker but is not a
-	# GXDKCollisionHand.
-	var tracker := XRServer.get_tracker("/user/hand_tracker/%s" % String(side)) as XRHandTracker
-	if tracker and tracker.has_tracking_data:
-		var source := tracker.hand_tracking_source
-		var valid := (
-			source == XRHandTracker.HAND_TRACKING_SOURCE_UNOBSTRUCTED
-			if optical_required
-			else source == XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER
-		)
-		if valid:
-			return {"valid": true}
-		return _wrong_source(side, optical_required, _source_name(source))
-
-	# Some non-GXDK rigs expose controllers without an XRHandTracker.
+		if has_tracking:
+			var is_optical := bool(input_node.call("get_is_hand_tracking"))
+			if is_optical == optical_required:
+				return {"valid": true}
+			return _wrong_source(
+				side,
+				optical_required,
+				"optical_hand" if is_optical else "controller"
+			)
 	if not optical_required and _controller_node_active(input_node):
 		return {"valid": true}
 	return _wrong_source(side, optical_required, "not_tracked")
 
 
 func _wrong_source(side: StringName, optical_required: bool, observed: String) -> Dictionary:
-	var message := "Put down the %s controller and show your %s hand" % [side, side]
 	var required := "optical_hand"
-	if not optical_required:
+	var message := "Put down the %s controller and show your %s hand" % [side, side]
+	if observed == "unknown":
+		message = "Cannot verify the %s input source; switch input once and try again" % side
+	elif observed == "not_tracked":
+		message = (
+			"Show your %s hand to the headset" % side
+			if optical_required
+			else "Wake and pick up the %s controller" % side
+		)
+	elif not optical_required:
 		message = "Pick up the %s controller" % side
+	if not optical_required:
 		required = "controller"
 	return _failure("wrong_input_modality", message, {
 		"side": String(side),
