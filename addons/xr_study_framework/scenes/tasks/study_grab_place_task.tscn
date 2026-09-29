@@ -1,7 +1,11 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene format=3 uid="uid://cgdlo7ahxjb3d"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_grab_place_task.gd" id="1_task"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
+[ext_resource type="Script" uid="uid://evxfsupp0wb1" path="res://addons/xr_study_framework/tasks/study_grab_place_task.gd" id="1_task"]
+[ext_resource type="Script" uid="uid://gne4p7t2oflm" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
+
+[sub_resource type="StandardMaterial3D" id="PedestalMaterial"]
+albedo_color = Color(0.22, 0.24, 0.28, 1)
+roughness = 0.85
 
 [sub_resource type="BoxMesh" id="PedestalMesh"]
 size = Vector3(0.68, 0.9, 0.68)
@@ -9,18 +13,24 @@ size = Vector3(0.68, 0.9, 0.68)
 [sub_resource type="BoxShape3D" id="PedestalShape"]
 size = Vector3(0.68, 0.9, 0.68)
 
-[sub_resource type="StandardMaterial3D" id="PedestalMaterial"]
-albedo_color = Color(0.22, 0.24, 0.28, 1)
-roughness = 0.85
+[sub_resource type="StandardMaterial3D" id="CubeMaterial"]
+albedo_color = Color(0.08, 0.46, 1, 1)
 
 [sub_resource type="BoxMesh" id="CubeMesh"]
 size = Vector3(0.28, 0.28, 0.28)
 
+[sub_resource type="StandardMaterial3D" id="OrientationMaterial"]
+emission_enabled = true
+emission = Color(0.45, 0.45, 0.45, 1)
+
+[sub_resource type="BoxMesh" id="OrientationMesh"]
+size = Vector3(0.22, 0.025, 0.04)
+
 [sub_resource type="BoxShape3D" id="CubeShape"]
 size = Vector3(0.28, 0.28, 0.28)
 
-[sub_resource type="StandardMaterial3D" id="CubeMaterial"]
-albedo_color = Color(0.08, 0.46, 1, 1)
+[sub_resource type="StandardMaterial3D" id="SphereMaterial"]
+albedo_color = Color(1, 0.42, 0.08, 1)
 
 [sub_resource type="SphereMesh" id="SphereMesh"]
 radius = 0.17
@@ -29,8 +39,8 @@ height = 0.34
 [sub_resource type="SphereShape3D" id="SphereShape"]
 radius = 0.17
 
-[sub_resource type="StandardMaterial3D" id="SphereMaterial"]
-albedo_color = Color(1, 0.42, 0.08, 1)
+[sub_resource type="StandardMaterial3D" id="CylinderMaterial"]
+albedo_color = Color(0.66, 0.18, 0.95, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh"]
 top_radius = 0.14
@@ -38,11 +48,13 @@ bottom_radius = 0.14
 height = 0.34
 
 [sub_resource type="CylinderShape3D" id="CylinderShape"]
-radius = 0.14
 height = 0.34
+radius = 0.14
 
-[sub_resource type="StandardMaterial3D" id="CylinderMaterial"]
-albedo_color = Color(0.66, 0.18, 0.95, 1)
+[sub_resource type="StandardMaterial3D" id="CubeTargetMaterial"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.08, 0.46, 1, 0.25)
 
 [sub_resource type="BoxMesh" id="TargetMesh"]
 size = Vector3(0.54, 0.34, 0.54)
@@ -50,237 +62,251 @@ size = Vector3(0.54, 0.34, 0.54)
 [sub_resource type="BoxShape3D" id="TargetShape"]
 size = Vector3(0.54, 0.42, 0.54)
 
-[sub_resource type="StandardMaterial3D" id="CubeTargetMaterial"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.08, 0.46, 1, 0.25)
-emission_enabled = true
-emission = Color(0.02, 0.14, 0.35, 1)
-
 [sub_resource type="StandardMaterial3D" id="SphereTargetMaterial"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(1, 0.42, 0.08, 0.25)
-emission_enabled = true
-emission = Color(0.35, 0.10, 0.01, 1)
 
 [sub_resource type="StandardMaterial3D" id="CylinderTargetMaterial"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.66, 0.18, 0.95, 0.25)
-emission_enabled = true
-emission = Color(0.20, 0.03, 0.35, 1)
 
-[sub_resource type="BoxMesh" id="OrientationMesh"]
-size = Vector3(0.22, 0.025, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="OrientationMaterial"]
-albedo_color = Color(1, 1, 1, 1)
-emission_enabled = true
-emission = Color(0.45, 0.45, 0.45, 1)
-
-[node name="StudyGrabPlaceTask" type="Node3D"]
+[node name="StudyGrabPlaceTask" type="Node3D" unique_id=194040570]
 script = ExtResource("1_task")
 
-[node name="Instruction" type="Label3D" parent="."]
-position = Vector3(0, 2.1, -2.2)
+[node name="Instruction" type="Label3D" parent="." unique_id=1767858781]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -2.2)
+pixel_size = 0.002
+billboard = 1
+no_depth_test = true
 text = "Place all three shapes in their matching targets"
 font_size = 30
-pixel_size = 0.002
 outline_size = 7
-width = 760.0
 autowrap_mode = 2
-horizontal_alignment = 1
-no_depth_test = true
-billboard = 1
+width = 760.0
 
-[node name="Pedestals" type="Node3D" parent="."]
+[node name="Pedestals" type="Node3D" parent="." unique_id=1550683353]
 
-[node name="CubeStart" type="StaticBody3D" parent="Pedestals"]
-position = Vector3(-2.4, 0.45, -2.2)
-[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CubeStart"]
-mesh = SubResource("PedestalMesh")
+[node name="CubeStart" type="StaticBody3D" parent="Pedestals" unique_id=1219682597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.45, -2.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CubeStart" unique_id=1529583058]
 material_override = SubResource("PedestalMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Pedestals/CubeStart"]
+mesh = SubResource("PedestalMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Pedestals/CubeStart" unique_id=531929576]
 shape = SubResource("PedestalShape")
-[node name="Label" type="Label3D" parent="Pedestals/CubeStart"]
-position = Vector3(0, 0.7, 0)
+
+[node name="Label" type="Label3D" parent="Pedestals/CubeStart" unique_id=1427050709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+pixel_size = 0.002
+billboard = 1
+no_depth_test = true
 text = "CUBE"
-billboard = 1
 font_size = 24
-pixel_size = 0.002
 outline_size = 5
-no_depth_test = true
 
-[node name="CubeEnd" type="StaticBody3D" parent="Pedestals"]
-position = Vector3(2.4, 0.45, -2.2)
-[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CubeEnd"]
-mesh = SubResource("PedestalMesh")
+[node name="CubeEnd" type="StaticBody3D" parent="Pedestals" unique_id=41267592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.45, -2.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CubeEnd" unique_id=1927804427]
 material_override = SubResource("PedestalMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Pedestals/CubeEnd"]
+mesh = SubResource("PedestalMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Pedestals/CubeEnd" unique_id=515746943]
 shape = SubResource("PedestalShape")
-[node name="Label" type="Label3D" parent="Pedestals/CubeEnd"]
-position = Vector3(0, 0.7, 0)
+
+[node name="Label" type="Label3D" parent="Pedestals/CubeEnd" unique_id=524989428]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+pixel_size = 0.002
+billboard = 1
+no_depth_test = true
 text = "CUBE TARGET"
-billboard = 1
 font_size = 24
-pixel_size = 0.002
 outline_size = 5
-no_depth_test = true
 
-[node name="SphereStart" type="StaticBody3D" parent="Pedestals"]
-position = Vector3(2.4, 0.45, 0.3)
-[node name="Mesh" type="MeshInstance3D" parent="Pedestals/SphereStart"]
-mesh = SubResource("PedestalMesh")
+[node name="SphereStart" type="StaticBody3D" parent="Pedestals" unique_id=283902289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.45, 0.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pedestals/SphereStart" unique_id=1223251680]
 material_override = SubResource("PedestalMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Pedestals/SphereStart"]
+mesh = SubResource("PedestalMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Pedestals/SphereStart" unique_id=1298241973]
 shape = SubResource("PedestalShape")
-[node name="Label" type="Label3D" parent="Pedestals/SphereStart"]
-position = Vector3(0, 0.7, 0)
+
+[node name="Label" type="Label3D" parent="Pedestals/SphereStart" unique_id=371747851]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+pixel_size = 0.002
+billboard = 1
+no_depth_test = true
 text = "SPHERE"
-billboard = 1
 font_size = 24
-pixel_size = 0.002
 outline_size = 5
-no_depth_test = true
 
-[node name="SphereEnd" type="StaticBody3D" parent="Pedestals"]
-position = Vector3(-2.4, 0.45, 0.3)
-[node name="Mesh" type="MeshInstance3D" parent="Pedestals/SphereEnd"]
-mesh = SubResource("PedestalMesh")
+[node name="SphereEnd" type="StaticBody3D" parent="Pedestals" unique_id=134312125]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.45, 0.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pedestals/SphereEnd" unique_id=31129944]
 material_override = SubResource("PedestalMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Pedestals/SphereEnd"]
+mesh = SubResource("PedestalMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Pedestals/SphereEnd" unique_id=1372606759]
 shape = SubResource("PedestalShape")
-[node name="Label" type="Label3D" parent="Pedestals/SphereEnd"]
-position = Vector3(0, 0.7, 0)
+
+[node name="Label" type="Label3D" parent="Pedestals/SphereEnd" unique_id=1277208674]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+pixel_size = 0.002
+billboard = 1
+no_depth_test = true
 text = "SPHERE TARGET"
-billboard = 1
 font_size = 24
-pixel_size = 0.002
 outline_size = 5
-no_depth_test = true
 
-[node name="CylinderStart" type="StaticBody3D" parent="Pedestals"]
-position = Vector3(-2.4, 0.45, 2.8)
-[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CylinderStart"]
-mesh = SubResource("PedestalMesh")
+[node name="CylinderStart" type="StaticBody3D" parent="Pedestals" unique_id=2021319311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.45, 2.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CylinderStart" unique_id=880184012]
 material_override = SubResource("PedestalMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Pedestals/CylinderStart"]
+mesh = SubResource("PedestalMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Pedestals/CylinderStart" unique_id=1996909467]
 shape = SubResource("PedestalShape")
-[node name="Label" type="Label3D" parent="Pedestals/CylinderStart"]
-position = Vector3(0, 0.7, 0)
+
+[node name="Label" type="Label3D" parent="Pedestals/CylinderStart" unique_id=1756674974]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+pixel_size = 0.002
+billboard = 1
+no_depth_test = true
 text = "CYLINDER"
-billboard = 1
 font_size = 24
-pixel_size = 0.002
 outline_size = 5
-no_depth_test = true
 
-[node name="CylinderEnd" type="StaticBody3D" parent="Pedestals"]
-position = Vector3(1.8, 0.45, 2.8)
-[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CylinderEnd"]
-mesh = SubResource("PedestalMesh")
+[node name="CylinderEnd" type="StaticBody3D" parent="Pedestals" unique_id=567264213]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.45, 2.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pedestals/CylinderEnd" unique_id=1315924711]
 material_override = SubResource("PedestalMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Pedestals/CylinderEnd"]
+mesh = SubResource("PedestalMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Pedestals/CylinderEnd" unique_id=1947839871]
 shape = SubResource("PedestalShape")
-[node name="Label" type="Label3D" parent="Pedestals/CylinderEnd"]
-position = Vector3(0, 0.7, 0)
-text = "CYLINDER TARGET"
-billboard = 1
-font_size = 24
+
+[node name="Label" type="Label3D" parent="Pedestals/CylinderEnd" unique_id=384791796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 pixel_size = 0.002
-outline_size = 5
+billboard = 1
 no_depth_test = true
+text = "CYLINDER TARGET"
+font_size = 24
+outline_size = 5
 
-[node name="Objects" type="Node3D" parent="."]
+[node name="Objects" type="Node3D" parent="." unique_id=437458147]
 
-[node name="CubeObject" type="RigidBody3D" parent="Objects"]
-position = Vector3(-2.4, 1.04, -2.2)
+[node name="CubeObject" type="RigidBody3D" parent="Objects" unique_id=1270010322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.04, -2.2)
 mass = 0.35
-[node name="Mesh" type="MeshInstance3D" parent="Objects/CubeObject"]
-mesh = SubResource("CubeMesh")
+
+[node name="Mesh" type="MeshInstance3D" parent="Objects/CubeObject" unique_id=704495270]
 material_override = SubResource("CubeMaterial")
-[node name="OrientationMarker" type="MeshInstance3D" parent="Objects/CubeObject"]
-position = Vector3(0, 0.151, 0)
-mesh = SubResource("OrientationMesh")
+mesh = SubResource("CubeMesh")
+
+[node name="OrientationMarker" type="MeshInstance3D" parent="Objects/CubeObject" unique_id=1534124641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.151, 0)
 material_override = SubResource("OrientationMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Objects/CubeObject"]
+mesh = SubResource("OrientationMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Objects/CubeObject" unique_id=1797051013]
 shape = SubResource("CubeShape")
-[node name="StudyTrackable" type="Node" parent="Objects/CubeObject"]
+
+[node name="StudyTrackable" type="Node" parent="Objects/CubeObject" unique_id=693591555]
 script = ExtResource("2_trackable")
 study_id = &"course_cube"
 
-[node name="SphereObject" type="RigidBody3D" parent="Objects"]
-position = Vector3(2.4, 1.07, 0.3)
+[node name="SphereObject" type="RigidBody3D" parent="Objects" unique_id=1015688033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.07, 0.3)
 mass = 0.28
-[node name="Mesh" type="MeshInstance3D" parent="Objects/SphereObject"]
-mesh = SubResource("SphereMesh")
+
+[node name="Mesh" type="MeshInstance3D" parent="Objects/SphereObject" unique_id=2119134780]
 material_override = SubResource("SphereMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Objects/SphereObject"]
+mesh = SubResource("SphereMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Objects/SphereObject" unique_id=1373088275]
 shape = SubResource("SphereShape")
-[node name="StudyTrackable" type="Node" parent="Objects/SphereObject"]
+
+[node name="StudyTrackable" type="Node" parent="Objects/SphereObject" unique_id=1418684123]
 script = ExtResource("2_trackable")
 study_id = &"course_sphere"
 
-[node name="CylinderObject" type="RigidBody3D" parent="Objects"]
-position = Vector3(-2.4, 1.07, 2.8)
+[node name="CylinderObject" type="RigidBody3D" parent="Objects" unique_id=1707400430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.07, 2.8)
 mass = 0.32
-[node name="Mesh" type="MeshInstance3D" parent="Objects/CylinderObject"]
-mesh = SubResource("CylinderMesh")
+
+[node name="Mesh" type="MeshInstance3D" parent="Objects/CylinderObject" unique_id=627626861]
 material_override = SubResource("CylinderMaterial")
-[node name="OrientationMarker" type="MeshInstance3D" parent="Objects/CylinderObject"]
-position = Vector3(0, 0.181, 0)
-mesh = SubResource("OrientationMesh")
+mesh = SubResource("CylinderMesh")
+
+[node name="OrientationMarker" type="MeshInstance3D" parent="Objects/CylinderObject" unique_id=1314906900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.181, 0)
 material_override = SubResource("OrientationMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Objects/CylinderObject"]
+mesh = SubResource("OrientationMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Objects/CylinderObject" unique_id=1232232781]
 shape = SubResource("CylinderShape")
-[node name="StudyTrackable" type="Node" parent="Objects/CylinderObject"]
+
+[node name="StudyTrackable" type="Node" parent="Objects/CylinderObject" unique_id=698455152]
 script = ExtResource("2_trackable")
 study_id = &"course_cylinder"
 
-[node name="Targets" type="Node3D" parent="."]
+[node name="Targets" type="Node3D" parent="." unique_id=195215818]
 
-[node name="CubeTarget" type="Area3D" parent="Targets"]
-position = Vector3(2.4, 1.04, -2.2)
+[node name="CubeTarget" type="Area3D" parent="Targets" unique_id=1888088484]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.04, -2.2)
 collision_layer = 0
-collision_mask = 1
-monitoring = true
-[node name="Visual" type="MeshInstance3D" parent="Targets/CubeTarget"]
-mesh = SubResource("TargetMesh")
+
+[node name="Visual" type="MeshInstance3D" parent="Targets/CubeTarget" unique_id=735107608]
 material_override = SubResource("CubeTargetMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Targets/CubeTarget"]
-shape = SubResource("TargetShape")
-[node name="DesiredPose" type="Node3D" parent="Targets/CubeTarget"]
-[node name="OrientationMarker" type="MeshInstance3D" parent="Targets/CubeTarget/DesiredPose"]
-position = Vector3(0, 0.2, 0)
-mesh = SubResource("OrientationMesh")
-material_override = SubResource("OrientationMaterial")
-
-[node name="SphereTarget" type="Area3D" parent="Targets"]
-position = Vector3(-2.4, 1.07, 0.3)
-collision_layer = 0
-collision_mask = 1
-monitoring = true
-[node name="Visual" type="MeshInstance3D" parent="Targets/SphereTarget"]
 mesh = SubResource("TargetMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/CubeTarget" unique_id=1809298601]
+shape = SubResource("TargetShape")
+
+[node name="DesiredPose" type="Node3D" parent="Targets/CubeTarget" unique_id=329092512]
+
+[node name="OrientationMarker" type="MeshInstance3D" parent="Targets/CubeTarget/DesiredPose" unique_id=330386970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+material_override = SubResource("OrientationMaterial")
+mesh = SubResource("OrientationMesh")
+
+[node name="SphereTarget" type="Area3D" parent="Targets" unique_id=2129428388]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.07, 0.3)
+collision_layer = 0
+
+[node name="Visual" type="MeshInstance3D" parent="Targets/SphereTarget" unique_id=1331154327]
 material_override = SubResource("SphereTargetMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Targets/SphereTarget"]
-shape = SubResource("TargetShape")
-[node name="DesiredPose" type="Node3D" parent="Targets/SphereTarget"]
-
-[node name="CylinderTarget" type="Area3D" parent="Targets"]
-position = Vector3(1.8, 1.07, 2.8)
-collision_layer = 0
-collision_mask = 1
-monitoring = true
-[node name="Visual" type="MeshInstance3D" parent="Targets/CylinderTarget"]
 mesh = SubResource("TargetMesh")
-material_override = SubResource("CylinderTargetMaterial")
-[node name="Collision" type="CollisionShape3D" parent="Targets/CylinderTarget"]
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/SphereTarget" unique_id=197346796]
 shape = SubResource("TargetShape")
-[node name="DesiredPose" type="Node3D" parent="Targets/CylinderTarget"]
-rotation_degrees = Vector3(0, 90, 0)
-[node name="OrientationMarker" type="MeshInstance3D" parent="Targets/CylinderTarget/DesiredPose"]
-position = Vector3(0, 0.23, 0)
-mesh = SubResource("OrientationMesh")
+
+[node name="DesiredPose" type="Node3D" parent="Targets/SphereTarget" unique_id=2078573760]
+
+[node name="CylinderTarget" type="Area3D" parent="Targets" unique_id=1178912236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 1.07, 2.8)
+collision_layer = 0
+
+[node name="Visual" type="MeshInstance3D" parent="Targets/CylinderTarget" unique_id=1838020463]
+material_override = SubResource("CylinderTargetMaterial")
+mesh = SubResource("TargetMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/CylinderTarget" unique_id=1619802486]
+shape = SubResource("TargetShape")
+
+[node name="DesiredPose" type="Node3D" parent="Targets/CylinderTarget" unique_id=486177494]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
+
+[node name="OrientationMarker" type="MeshInstance3D" parent="Targets/CylinderTarget/DesiredPose" unique_id=725423452]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
 material_override = SubResource("OrientationMaterial")
+mesh = SubResource("OrientationMesh")

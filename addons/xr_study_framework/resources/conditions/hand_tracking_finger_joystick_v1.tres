@@ -1,16 +1,10 @@
-[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="StudyConditionDefinition" format=3 uid="uid://b3og3shutd0d6"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+[ext_resource type="Script" uid="uid://bnvy6cija640s" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 condition_id = &"hand_tracking_finger_joystick_v1"
 display_name = "Optical hands + finger joystick"
 input_mode = 2
-turn_style = 0
-joypad_name_contains = "CHANGE_ME"
-joypad_x_axis = 0
-joypad_y_axis = 1
-joypad_invert_y = true
-joypad_confirm_button = 7
-joypad_dead_zone = 0.2
+joypad_name_contains = "Playstation"

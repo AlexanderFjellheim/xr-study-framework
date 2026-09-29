@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bj5rrfrhdn1x3"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_controller.gd" id="1_controller"]
-[ext_resource type="Resource" path="res://addons/xr_study_framework/resources/conditions/controller_only_v1.tres" id="2_controller"]
+[ext_resource type="Script" uid="uid://cskrroa566bed" path="res://addons/xr_study_framework/conditions/study_condition_controller.gd" id="1_controller"]
+[ext_resource type="Resource" uid="uid://b7xbyo0e0pqpo" path="res://addons/xr_study_framework/resources/conditions/controller_only_v1.tres" id="2_controller"]
 
-[node name="StudyConditionController" type="Node"]
+[node name="StudyConditionController" type="Node" unique_id=697081817]
 script = ExtResource("1_controller")
 active_condition = ExtResource("2_controller")

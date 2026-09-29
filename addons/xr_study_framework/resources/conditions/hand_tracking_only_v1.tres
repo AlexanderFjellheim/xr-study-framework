@@ -1,10 +1,9 @@
-[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="StudyConditionDefinition" format=3 uid="uid://dafkc2ymugdob"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+[ext_resource type="Script" uid="uid://bnvy6cija640s" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 condition_id = &"hand_tracking_only_v1"
 display_name = "Optical hands"
 input_mode = 1
-turn_style = 0

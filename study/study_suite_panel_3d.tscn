@@ -1,26 +1,24 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://c8ed6abpxypp1"]
 
-[ext_resource type="PackedScene" path="res://addons/godot-xr-development-kit/components/ui/gxdk_framelimited_subviewport.tscn" id="1"]
-[ext_resource type="Script" path="res://addons/godot-xr-development-kit/components/gxdk_frame_limited_sub_viewport.gd" id="2"]
-[ext_resource type="Script" path="res://addons/godot-xr-development-kit/components/ui/gxdk_ui_2d_in_3d.gd" id="3"]
-[ext_resource type="PackedScene" path="res://study/study_suite_panel_2d.tscn" id="4"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/ui/study_ui_panel_3d.gd" id="5"]
+[ext_resource type="PackedScene" uid="uid://xrt27n3r7ng" path="res://addons/godot-xr-development-kit/components/ui/gxdk_framelimited_subviewport.tscn" id="1"]
+[ext_resource type="Script" uid="uid://xrt26qvygkp" path="res://addons/godot-xr-development-kit/components/gxdk_frame_limited_sub_viewport.gd" id="2"]
+[ext_resource type="Script" uid="uid://xrt2pss26pe" path="res://addons/godot-xr-development-kit/components/ui/gxdk_ui_2d_in_3d.gd" id="3"]
+[ext_resource type="PackedScene" uid="uid://c0qbc0d5db7eb" path="res://study/study_suite_panel_2d.tscn" id="4"]
+[ext_resource type="Script" uid="uid://bnj0fcnfh1fgt" path="res://addons/xr_study_framework/ui/study_ui_panel_3d.gd" id="5"]
 
-[node name="StudySuitePanel3D" type="Node3D"]
+[node name="StudySuitePanel3D" type="Node3D" unique_id=415706184]
 script = ExtResource("5")
 panel_size = Vector2(1.15, 0.91)
 
-[node name="Viewport" parent="." instance=ExtResource("1")]
+[node name="Viewport" parent="." unique_id=534518512 instance=ExtResource("1")]
 size = Vector2i(960, 760)
-transparent_bg = false
+render_target_update_mode = 1
 script = ExtResource("2")
 target_fps = 90
 
-[node name="Panel" parent="Viewport" instance=ExtResource("4")]
+[node name="Panel" parent="Viewport" unique_id=1889411592 instance=ExtResource("4")]
 
-[node name="Display" type="Node3D" parent="."]
+[node name="Display" type="Node3D" parent="." unique_id=1869609732 node_paths=PackedStringArray("display_viewport")]
 script = ExtResource("3")
 display_size = Vector2(1.15, 0.91)
 display_viewport = NodePath("../Viewport")
-unshaded = true
-linear_filtering = true

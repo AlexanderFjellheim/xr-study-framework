@@ -1,10 +1,8 @@
-[gd_resource type="Resource" script_class="StudyConditionDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="StudyConditionDefinition" format=3 uid="uid://b7xbyo0e0pqpo"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
+[ext_resource type="Script" uid="uid://bnvy6cija640s" path="res://addons/xr_study_framework/conditions/study_condition_definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 condition_id = &"controller_only_v1"
 display_name = "Touch controllers"
-input_mode = 0
-turn_style = 0

@@ -1,23 +1,13 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene format=3 uid="uid://bo1xf4jq48dg7"]
 
-[ext_resource type="Script" path="res://study/study_suite_runner.gd" id="1_runner"]
-[ext_resource type="PackedScene" path="res://study/player_prefab.tscn" id="2_player"]
-[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="3_runtime"]
-[ext_resource type="PackedScene" path="res://addons/xr_study_framework/scenes/conditions/study_condition_controller.tscn" id="4_condition"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_trial_guard.gd" id="5_guard"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/conditions/study_confirmation_router.gd" id="6_router"]
-[ext_resource type="PackedScene" path="res://study/study_suite_panel_3d.tscn" id="7_panel"]
-[ext_resource type="PackedScene" path="res://study/study_start_marker.tscn" id="8_marker"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(8, 0.1, 8)
-
-[sub_resource type="BoxShape3D" id="BoxShape_floor"]
-size = Vector3(8, 0.1, 8)
-
-[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
-albedo_color = Color(0.18, 0.2, 0.23, 1)
-roughness = 0.9
+[ext_resource type="Script" uid="uid://dgqqmadw5x1g1" path="res://study/study_suite_runner.gd" id="1_runner"]
+[ext_resource type="PackedScene" uid="uid://wi17v0egv6rg" path="res://study/player_prefab.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://cv5qk2l6unxc6" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="3_runtime"]
+[ext_resource type="PackedScene" uid="uid://bj5rrfrhdn1x3" path="res://addons/xr_study_framework/scenes/conditions/study_condition_controller.tscn" id="4_condition"]
+[ext_resource type="Script" uid="uid://c2qkgy15ff66s" path="res://addons/xr_study_framework/conditions/study_trial_guard.gd" id="5_guard"]
+[ext_resource type="Script" uid="uid://cwdfplysjv14c" path="res://addons/xr_study_framework/conditions/study_confirmation_router.gd" id="6_router"]
+[ext_resource type="PackedScene" uid="uid://c8ed6abpxypp1" path="res://study/study_suite_panel_3d.tscn" id="7_panel"]
+[ext_resource type="PackedScene" uid="uid://cqxc01easlvb2" path="res://study/study_start_marker.tscn" id="8_marker"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.055, 0.09, 0.16, 1)
@@ -34,48 +24,54 @@ sky = SubResource("Sky")
 ambient_light_source = 3
 ambient_light_energy = 0.55
 
-[node name="StudySuiteStage" type="Node3D"]
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.18, 0.2, 0.23, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(8, 0.1, 8)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_cgnvh"]
+
+[node name="StudySuiteStage" type="Node3D" unique_id=2001693739]
 script = ExtResource("1_runner")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1008756687]
 environment = SubResource("Environment")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-55, -25, 0)
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=48887592]
+transform = Transform3D(0.90630776, 0.34618863, -0.24240388, 0, 0.57357645, 0.81915206, 0.42261827, -0.74240386, 0.5198368, 0, 0, 0)
 shadow_enabled = true
 
-[node name="Floor" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.05, 0)
+[node name="Floor" type="StaticBody3D" parent="." unique_id=818167368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
-mesh = SubResource("BoxMesh_floor")
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=631166253]
 material_override = SubResource("FloorMaterial")
+mesh = SubResource("BoxMesh_floor")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
-shape = SubResource("BoxShape_floor")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1731175217]
+shape = SubResource("WorldBoundaryShape3D_cgnvh")
 
-[node name="LocalPlayer" parent="." instance=ExtResource("2_player")]
+[node name="LocalPlayer" parent="." unique_id=193548123 instance=ExtResource("2_player")]
 
-[node name="TaskContainer" type="Node3D" parent="."]
+[node name="TaskContainer" type="Node3D" parent="." unique_id=265015672]
 
-[node name="StudySuitePanel3D" parent="." instance=ExtResource("7_panel")]
-position = Vector3(0, 1.42, -1.55)
+[node name="StudySuitePanel3D" parent="." unique_id=681449950 instance=ExtResource("7_panel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, -1.55)
 
-[node name="StudyStartMarker" parent="." instance=ExtResource("8_marker")]
+[node name="StudyStartMarker" parent="." unique_id=475797012 instance=ExtResource("8_marker")]
 
-[node name="StudyConditionController" parent="." instance=ExtResource("4_condition")]
+[node name="StudyConditionController" parent="." unique_id=54120527 instance=ExtResource("4_condition")]
 
-[node name="StudyTrialGuard" type="Node" parent="."]
+[node name="StudyTrialGuard" type="Node" parent="." unique_id=309442075]
 script = ExtResource("5_guard")
 
-[node name="StudyConfirmationRouter" type="Node" parent="."]
+[node name="StudyConfirmationRouter" type="Node" parent="." unique_id=1185235237]
 script = ExtResource("6_router")
 
-[node name="StudyRuntime" parent="." instance=ExtResource("3_runtime")]
-participant_id = "P001"
-condition_id = "controller_only_v1"
+[node name="StudyRuntime" parent="." unique_id=1865711826 instance=ExtResource("3_runtime")]
 trial_id = "suite_unprepared"
 task_id = "suite"
 experiment_version = "1.3.0-pilot"
 local_player_path = NodePath("../LocalPlayer")
-auto_start = false

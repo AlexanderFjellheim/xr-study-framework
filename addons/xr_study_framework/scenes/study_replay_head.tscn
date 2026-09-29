@@ -1,12 +1,17 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://ceu3tgeb5r0ao"]
+
+[sub_resource type="StandardMaterial3D" id="HeadMaterial"]
+albedo_color = Color(0.62, 0.65, 0.69, 1)
+roughness = 0.9
 
 [sub_resource type="SphereMesh" id="HeadMesh"]
 radius = 0.11
 height = 0.24
 
-[sub_resource type="StandardMaterial3D" id="HeadMaterial"]
-albedo_color = Color(0.62, 0.65, 0.69, 1)
-roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="HmdMaterial"]
+albedo_color = Color(0.025, 0.03, 0.04, 1)
+metallic = 0.15
+roughness = 0.35
 
 [sub_resource type="BoxMesh" id="HmdMesh"]
 size = Vector3(0.23, 0.105, 0.07)
@@ -14,24 +19,19 @@ size = Vector3(0.23, 0.105, 0.07)
 [sub_resource type="BoxMesh" id="StrapMesh"]
 size = Vector3(0.25, 0.025, 0.19)
 
-[sub_resource type="StandardMaterial3D" id="HmdMaterial"]
-albedo_color = Color(0.025, 0.03, 0.04, 1)
-metallic = 0.15
-roughness = 0.35
+[node name="ReplayHeadVisual" type="Node3D" unique_id=2029604076]
 
-[node name="ReplayHeadVisual" type="Node3D"]
-
-[node name="Head" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.075, 0.025)
-mesh = SubResource("HeadMesh")
+[node name="Head" type="MeshInstance3D" parent="." unique_id=80949276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.075, 0.025)
 material_override = SubResource("HeadMaterial")
+mesh = SubResource("HeadMesh")
 
-[node name="HMD" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.015, -0.105)
+[node name="HMD" type="MeshInstance3D" parent="." unique_id=1545077768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.015, -0.105)
+material_override = SubResource("HmdMaterial")
 mesh = SubResource("HmdMesh")
-material_override = SubResource("HmdMaterial")
 
-[node name="Strap" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.012, -0.01)
-mesh = SubResource("StrapMesh")
+[node name="Strap" type="MeshInstance3D" parent="." unique_id=1800436158]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.012, -0.01)
 material_override = SubResource("HmdMaterial")
+mesh = SubResource("StrapMesh")

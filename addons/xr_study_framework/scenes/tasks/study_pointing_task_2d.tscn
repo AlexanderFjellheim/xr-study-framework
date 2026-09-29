@@ -1,7 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://bkl5llg3fjotu"]
 
-[ext_resource type="Script" path="res://addons/xr_study_framework/tasks/study_pointing_task.gd" id="1_task"]
-[ext_resource type="Script" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
+[ext_resource type="Script" uid="uid://ud6s5dywfbjf" path="res://addons/xr_study_framework/tasks/study_pointing_task.gd" id="1_task"]
+[ext_resource type="Script" uid="uid://gne4p7t2oflm" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_trackable"]
 
 [sub_resource type="StyleBoxFlat" id="Style_target"]
 bg_color = Color(0.1, 0.52, 0.96, 1)
@@ -10,18 +10,6 @@ border_width_top = 5
 border_width_right = 5
 border_width_bottom = 5
 border_color = Color(0.72, 0.9, 1, 1)
-corner_radius_top_left = 96
-corner_radius_top_right = 96
-corner_radius_bottom_right = 96
-corner_radius_bottom_left = 96
-
-[sub_resource type="StyleBoxFlat" id="Style_target_hover"]
-bg_color = Color(0.2, 0.7, 1, 1)
-border_width_left = 6
-border_width_top = 6
-border_width_right = 6
-border_width_bottom = 6
-border_color = Color(0.9, 0.97, 1, 1)
 corner_radius_top_left = 96
 corner_radius_top_right = 96
 corner_radius_bottom_right = 96
@@ -39,17 +27,28 @@ corner_radius_top_right = 96
 corner_radius_bottom_right = 96
 corner_radius_bottom_left = 96
 
-[node name="StudyPointingTask2D" type="Control"]
+[sub_resource type="StyleBoxFlat" id="Style_target_hover"]
+bg_color = Color(0.2, 0.7, 1, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.9, 0.97, 1, 1)
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 96
+corner_radius_bottom_left = 96
+
+[node name="StudyPointingTask2D" type="Control" unique_id=2036851485]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 28
 script = ExtResource("1_task")
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="Panel" type="PanelContainer" parent="." unique_id=1502026051]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -57,53 +56,52 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
+[node name="Margin" type="MarginContainer" parent="Panel" unique_id=676170183]
 layout_mode = 2
 theme_override_constants/margin_left = 32
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 24
 
-[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin" unique_id=1638022452]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+[node name="Title" type="Label" parent="Panel/Margin/VBox" unique_id=1690928801]
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
 text = "Radial pointing"
 horizontal_alignment = 1
 
-[node name="Instruction" type="Label" parent="Panel/Margin/VBox"]
+[node name="Instruction" type="Label" parent="Panel/Margin/VBox" unique_id=987942037]
 layout_mode = 2
 text = "Waiting for the trial to start"
 horizontal_alignment = 1
 
-[node name="Progress" type="Label" parent="Panel/Margin/VBox"]
+[node name="Progress" type="Label" parent="Panel/Margin/VBox" unique_id=277655203]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
-[node name="TaskArea" type="Control" parent="Panel/Margin/VBox"]
+[node name="TaskArea" type="Control" parent="Panel/Margin/VBox" unique_id=1592321226]
 custom_minimum_size = Vector2(0, 610)
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 0
 
-[node name="TargetTemplate" type="Button" parent="Panel/Margin/VBox/TaskArea"]
+[node name="TargetTemplate" type="Button" parent="Panel/Margin/VBox/TaskArea" unique_id=1392490435]
 visible = false
+layout_mode = 0
 offset_right = 80.0
 offset_bottom = 80.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("Style_target")
-theme_override_styles/hover = SubResource("Style_target_hover")
 theme_override_styles/pressed = SubResource("Style_target_pressed")
+theme_override_styles/hover = SubResource("Style_target_hover")
 theme_override_styles/disabled = SubResource("Style_target")
 
-[node name="StudyTrackable" type="Node" parent="."]
+[node name="StudyTrackable" type="Node" parent="." unique_id=1315710302]
 script = ExtResource("2_trackable")
 study_id = &"pointing_task_state"
-target_path = NodePath("..")
 record_transform = false
 record_velocity = false
 recorded_properties = PackedStringArray("recorded_phase", "recorded_active_target_index", "recorded_completed_selections")
