@@ -40,6 +40,21 @@ var _playhead_us := 0.0
 var _sample_index := 0
 var _event_index := 0
 var _sample_header: Dictionary = {}
+var pause_at_end := false
+var trackable_root: Node
+var _inspection_anchor_enabled := false
+var _inspection_anchor_head := Transform3D.IDENTITY
+var _inspection_distance_m := 1.25
+var _world_from_recorded := Transform3D.IDENTITY
+
+const INSPECTION_EVENTS := [
+	"pointing_anchor_selected", "pointing_target_presented",
+	"pointing_selection_attempt", "pointing_selection_succeeded",
+	"slider_drag_started", "slider_released", "slider_adjustment_succeeded",
+	"xr_action_pressed", "object_picked_up", "object_dropped",
+	"target_entered", "target_exited", "placement_attempt_failed",
+	"placement_item_succeeded", "trial_invalidated", "task_completed",
+]
 
 
 func configure(
@@ -73,6 +88,76 @@ func get_session_dir() -> String:
 	return _session_dir
 
 
+func set_inspection_anchor(viewer_head: Transform3D, distance_m := 1.25) -> void:
+	_inspection_anchor_enabled = true
+	_inspection_anchor_head = viewer_head
+	_inspection_distance_m = distance_m
+
+
+func clear_inspection_anchor() -> void:
+	_inspection_anchor_enabled = false
+	_world_from_recorded = Transform3D.IDENTITY
+
+
+func get_world_from_recorded() -> Transform3D:
+	return _world_from_recorded
+
+
+func get_initial_recorded_head() -> Transform3D:
+	return _samples[0].get("head", Transform3D.IDENTITY) if not _samples.is_empty() else Transform3D.IDENTITY
+
+
+func _duration_us() -> float:
+	var duration := float(_samples.back().get("t_us", 0)) if not _samples.is_empty() else 0.0
+	if not _events.is_empty():
+		duration = maxf(duration, float(_events.back().get("t_us", 0)))
+	return duration
+
+
+func get_inspection_status() -> Dictionary:
+	var tick := -1
+	if not _samples.is_empty():
+		tick = int(_samples[_sample_index].get("physics_tick", -1))
+	var last_event := ""
+	for index: int in range(_event_index - 1, -1, -1):
+		var event_type := String(_events[index].get("event_type", ""))
+		if INSPECTION_EVENTS.has(event_type):
+			last_event = _inspection_event_label(_events[index])
+			break
+	return {
+		"seconds": _playhead_us / 1_000_000.0,
+		"duration_seconds": _duration_us() / 1_000_000.0 if not _samples.is_empty() else 0.0,
+		"physics_tick": tick,
+		"event": last_event,
+		"paused": _paused,
+	}
+
+
+func _inspection_event_label(event: Dictionary) -> String:
+	var label := String(event.get("event_type", "event")).replace("_", " ")
+	var payload := event.get("payload", {}) as Dictionary
+	for field: String in ["object_id", "target_index", "selection_index", "reason", "value"]:
+		if payload.has(field):
+			return "%s  •  %s: %s" % [label, field.replace("_", " "), str(payload[field])]
+	return label
+
+
+func step_inspection_event(direction: int) -> void:
+	if not _playing or direction == 0:
+		return
+	if direction > 0:
+		for event: Dictionary in _events:
+			if INSPECTION_EVENTS.has(String(event.get("event_type", ""))) and float(event.get("t_us", 0)) > _playhead_us + 1.0:
+				_seek_time(float(event.get("t_us", 0)))
+				return
+	else:
+		for index: int in range(_events.size() - 1, -1, -1):
+			var event := _events[index]
+			if INSPECTION_EVENTS.has(String(event.get("event_type", ""))) and float(event.get("t_us", 0)) < _playhead_us - 1.0:
+				_seek_time(float(event.get("t_us", 0)))
+				return
+
+
 func play_latest() -> bool:
 	var latest := find_latest_session(output_root)
 	if latest.is_empty():
@@ -96,6 +181,16 @@ func play_session(session_dir: String) -> bool:
 	stop_replay()
 	if not _load_session(session_dir):
 		return false
+	_world_from_recorded = Transform3D.IDENTITY
+	if _inspection_anchor_enabled:
+		var recorded_head: Transform3D = _samples[0].get("head", Transform3D.IDENTITY)
+		var recorded_frame := _yaw_frame(recorded_head)
+		var viewer_frame := _yaw_frame(_inspection_anchor_head)
+		var desired_head := Transform3D(
+			viewer_frame.basis,
+			viewer_frame.origin - viewer_frame.basis.z * _inspection_distance_m
+		)
+		_world_from_recorded = desired_head * recorded_frame.affine_inverse()
 
 	_ghost.reset_visuals()
 	_ghost.configure_visuals(
@@ -117,6 +212,8 @@ func play_session(session_dir: String) -> bool:
 
 	_cache_trackables()
 	for value: Variant in _trackables.values():
+		if not is_instance_valid(value):
+			continue
 		var trackable := value as StudyTrackable
 		if trackable:
 			trackable.begin_replay()
@@ -152,6 +249,8 @@ func stop_replay() -> void:
 		_ghost.visible = false
 
 	for value: Variant in _trackables.values():
+		if not is_instance_valid(value):
+			continue
 		var trackable := value as StudyTrackable
 		if trackable:
 			trackable.end_replay()
@@ -169,8 +268,12 @@ func stop_replay() -> void:
 func seek_normalized(value: float) -> void:
 	if _samples.is_empty():
 		return
-	var duration_us := float(_samples.back().get("t_us", 0))
-	_playhead_us = clampf(value, 0.0, 1.0) * duration_us
+	var duration_us := _duration_us()
+	_seek_time(clampf(value, 0.0, 1.0) * duration_us)
+
+
+func _seek_time(time_us: float) -> void:
+	_playhead_us = time_us
 	_sample_index = 0
 	_event_index = 0
 	while _event_index < _events.size() and float(_events[_event_index].get("t_us", 0)) <= _playhead_us:
@@ -186,9 +289,14 @@ func _process(delta: float) -> void:
 	_process_events()
 	_apply_at_time(_playhead_us)
 
-	var duration_us := float(_samples.back().get("t_us", 0))
+	var duration_us := _duration_us()
 	if _playhead_us >= duration_us:
-		stop_replay()
+		if pause_at_end:
+			_playhead_us = duration_us
+			_paused = true
+			replay_status_changed.emit("Replay at end")
+		else:
+			stop_replay()
 
 
 func _queue_ghost_setup() -> void:
@@ -260,7 +368,8 @@ func _apply_at_time(time_us: float) -> void:
 	var head := _interpolate_transform(a.get("head", Transform3D.IDENTITY), b.get("head", Transform3D.IDENTITY), weight)
 	var left := _interpolate_transform(a.get("left_hand", Transform3D.IDENTITY), b.get("left_hand", Transform3D.IDENTITY), weight)
 	var right := _interpolate_transform(a.get("right_hand", Transform3D.IDENTITY), b.get("right_hand", Transform3D.IDENTITY), weight)
-	_ghost.apply_pose(head, left, right)
+	_ghost.apply_pose(_world_from_recorded * head, _world_from_recorded * left,
+		_world_from_recorded * right)
 	_ghost.apply_bone_poses(
 		_interpolate_bone_poses(a.get("left_hand_bones", []), b.get("left_hand_bones", []), weight),
 		_interpolate_bone_poses(a.get("right_hand_bones", []), b.get("right_hand_bones", []), weight)
@@ -272,23 +381,30 @@ func _apply_at_time(time_us: float) -> void:
 func _apply_trackables(a_states: Dictionary, b_states: Dictionary, weight: float) -> void:
 	for study_id: Variant in a_states:
 		var id_string := str(study_id)
-		if not _trackables.has(id_string):
+		if not _trackables.has(id_string) or not is_instance_valid(_trackables[id_string]):
 			continue
 
 		var a_state: Dictionary = a_states[study_id]
 		var b_state: Dictionary = b_states.get(study_id, a_state)
-		var state := b_state.duplicate(true)
+		var state := a_state.duplicate(true)
 
 		if a_state.has("transform") and b_state.has("transform"):
 			var a_transform: Transform3D = a_state["transform"]
 			var b_transform: Transform3D = b_state["transform"]
-			state["transform"] = _interpolate_transform(a_transform, b_transform, weight)
+			state["transform"] = _world_from_recorded * _interpolate_transform(a_transform, b_transform, weight)
 
 		(_trackables[id_string] as StudyTrackable).apply_state(state)
 
 
 func _interpolate_transform(a: Transform3D, b: Transform3D, weight: float) -> Transform3D:
 	return a.interpolate_with(b, weight)
+
+
+func _yaw_frame(pose: Transform3D) -> Transform3D:
+	var forward := -pose.basis.z
+	forward.y = 0.0
+	forward = forward.normalized() if forward.length_squared() > 0.001 else Vector3.FORWARD
+	return Transform3D(Basis(Vector3.UP, atan2(-forward.x, -forward.z)), pose.origin)
 
 
 func _interpolate_bone_poses(a_value: Variant, b_value: Variant, weight: float) -> Array:
@@ -306,6 +422,8 @@ func _cache_trackables() -> void:
 	_trackables.clear()
 	for node: Node in get_tree().get_nodes_in_group(&"study_trackable"):
 		if node is StudyTrackable:
+			if is_instance_valid(trackable_root) and not trackable_root.is_ancestor_of(node):
+				continue
 			var trackable := node as StudyTrackable
 			_trackables[String(trackable.study_id)] = trackable
 
@@ -362,3 +480,13 @@ static func find_latest_session(root: String) -> String:
 		return ""
 	directories.sort()
 	return root.path_join(directories[directories.size() - 1])
+
+
+func get_recorded_events() -> Array[Dictionary]:
+	return _events.duplicate(true)
+
+
+func seek_seconds(seconds: float) -> void:
+	if _playing:
+		_paused = true
+		_seek_time(clampf(seconds * 1_000_000.0, 0.0, _duration_us()))

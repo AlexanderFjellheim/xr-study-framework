@@ -1,0 +1,95 @@
+extends SceneTree
+
+# Run with isolated XDG_DATA_HOME; never reads or writes participant data.
+var failures := 0
+
+func check(value: bool, message: String) -> void:
+	if not value:
+		failures += 1
+		push_error(message)
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	var head_tracker := XRPositionalTracker.new()
+	head_tracker.type = XRServer.TRACKER_HEAD
+	head_tracker.name = &"head"
+	head_tracker.set_pose(&"default", Transform3D.IDENTITY, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	XRServer.add_tracker(head_tracker)
+	var stage := load("res://study/study_suite_stage.tscn").instantiate() as StudySuiteRunner
+	root.add_child(stage)
+	await process_frame
+	var fixture_root := "/tmp/xr-inspection-test-%s" % Time.get_ticks_usec()
+	stage.runtime.recorder.output_root = fixture_root
+	var original_files := {}
+	for status: String in ["complete", "invalid", "partial"]:
+		var path := fixture_root.path_join(status)
+		DirAccess.make_dir_recursive_absolute(path)
+		var metadata := {"participant_id": "PTEST", "task_id": "pointing", "trial_id": status,
+			"trial_preflight": {"extensions": {"StudySuiteStage": {"task_configuration": {
+				"ring_diameter_px": 460, "target_width_px": 80, "measured_selection_count": 18}}}}}
+		if status == "complete":
+			metadata.trial_preflight.extensions.StudySuiteStage["task_world_transform"] = stage.runtime.recorder._json_safe(Transform3D.IDENTITY)
+		var file := FileAccess.open(path.path_join("metadata.json"), FileAccess.WRITE)
+		file.store_string(JSON.stringify(metadata))
+		file.close()
+		file = FileAccess.open(path.path_join("samples.bin"), FileAccess.WRITE)
+		file.store_var({"schema_version": 2})
+		for index: int in 2:
+			file.store_var({"t_us": index * 1000000, "physics_tick": index * 60,
+				"head": Transform3D.IDENTITY, "trackables": {"pointing_task_state": {
+					"properties": {"recorded_active_target_index": index}}}})
+		file.close()
+		file = FileAccess.open(path.path_join("events.jsonl"), FileAccess.WRITE)
+		file.store_line(JSON.stringify({"t_us": 500000, "event_type": "pointing_target_presented", "payload": {}}))
+		if status != "partial":
+			file.store_line(JSON.stringify({"t_us": 1100000,
+				"event_type": "trial_invalidated" if status == "invalid" else "task_completed",
+				"payload": {"reason": "spatial_boundary"}}))
+		file.close()
+		for name: String in ["metadata.json", "samples.bin", "events.jsonl"]:
+			original_files[path.path_join(name)] = FileAccess.get_file_as_bytes(path.path_join(name))
+	stage._open_inspection_list()
+	check(stage._inspection_sessions.size() == 3, "All attempt statuses must remain selectable")
+	for index: int in 3:
+		stage._inspection_index = index
+		stage._open_inspection_session()
+		check(stage._state == StudySuiteRunner.SuiteState.INSPECT_VIEW, "Attempt opens")
+		check(not stage.runtime.is_recording(), "Inspection must not record")
+		stage.runtime.replay.seek_normalized(0.25)
+		var task := stage._current_task.get_node("Viewport/Task") as StudyPointingTask
+		check(task.recorded_active_target_index == 0, "Must not display a future sample's target")
+		stage.runtime.replay.step_inspection_event(1)
+		check(is_equal_approx(stage.runtime.replay.get_inspection_status().seconds, 0.5), "Event seek")
+		stage.runtime.replay.seek_normalized(1.0)
+		check(task.recorded_active_target_index == 1, "Final sample target is restored")
+		if stage._inspection_sessions[index].status != "partial":
+			check(is_equal_approx(stage.runtime.replay.get_inspection_status().seconds, 1.1), "Terminal event after last sample is reachable")
+		stage._exit_inspection_session()
+		await process_frame
+	for path: String in original_files:
+		check(FileAccess.get_file_as_bytes(path) == original_files[path], "Inspection altered source: " + path)
+	var body := RigidBody3D.new()
+	body.collision_layer = 7
+	body.collision_mask = 9
+	var trackable := StudyTrackable.new()
+	trackable.study_id = &"test_body"
+	body.add_child(trackable)
+	root.add_child(body)
+	trackable.begin_replay()
+	check(body.freeze and body.collision_layer == 0 and body.collision_mask == 0, "Replay object cannot be physically manipulated")
+	trackable.end_replay()
+	check(not body.freeze and body.collision_layer == 7 and body.collision_mask == 9, "Replay restores interaction settings")
+	body.queue_free()
+	var ratings := {"mental_demand": 50, "physical_demand": 50, "temporal_demand": 50,
+		"performance": 50, "effort": 50, "frustration": 50, "borg_cr10": 3}
+	check(stage._write_questionnaire("controller_only_v1", ratings), "Questionnaire write succeeds")
+	var csv_path := fixture_root.path_join("questionnaires.csv")
+	var csv_hash := FileAccess.get_file_as_bytes(csv_path)
+	check(stage._write_questionnaire("controller_only_v1", ratings), "Resume questionnaire succeeds")
+	check(FileAccess.get_file_as_bytes(csv_path) == csv_hash, "Resume must not append duplicate questionnaire")
+	stage.queue_free()
+	await process_frame
+	print("Inspection regression checks: %s failure(s)" % failures)
+	quit(1 if failures else 0)

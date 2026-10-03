@@ -19,6 +19,8 @@ var _target: Node
 var _property_names: Dictionary = {}
 var _replay_active := false
 var _cached_freeze := false
+var _cached_collision_layer := 0
+var _cached_collision_mask := 0
 var _cached_process_mode := Node.PROCESS_MODE_INHERIT
 var _initial_state: Dictionary = {}
 var _pre_replay_state: Dictionary = {}
@@ -103,6 +105,11 @@ func begin_replay() -> void:
 	_pre_replay_state = capture_state()
 	_cached_process_mode = _target.process_mode
 	_target.process_mode = Node.PROCESS_MODE_DISABLED
+	if _target is CollisionObject3D:
+		_cached_collision_layer = _target.collision_layer
+		_cached_collision_mask = _target.collision_mask
+		_target.collision_layer = 0
+		_target.collision_mask = 0
 
 	if _target is RigidBody3D:
 		var body := _target as RigidBody3D
@@ -117,6 +124,9 @@ func end_replay() -> void:
 		return
 
 	_target.process_mode = _cached_process_mode
+	if _target is CollisionObject3D:
+		_target.collision_layer = _cached_collision_layer
+		_target.collision_mask = _cached_collision_mask
 	if not _pre_replay_state.is_empty():
 		apply_state(_pre_replay_state)
 

@@ -162,9 +162,18 @@ text = "Start new"
 layout_mode = 2
 text = "Resume"
 
+[node name="Inspect" type="Button" parent="Panel/Margin/VBox/HomeButtons"]
+layout_mode = 2
+text = "Inspect sessions"
+
 [node name="Continue" type="Button" parent="Panel/Margin/VBox" unique_id=532965290]
 layout_mode = 2
 text = "Continue"
+
+[node name="CancelPreparation" type="Button" parent="Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+text = "Cancel preparation"
 
 [node name="ReviewButtons" type="HBoxContainer" parent="Panel/Margin/VBox" unique_id=1195538962]
 visible = false
@@ -180,6 +189,50 @@ text = "Replay trial"
 layout_mode = 2
 text = "Continue"
 
+[node name="InspectListButtons" type="HBoxContainer" parent="Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Previous" type="Button" parent="Panel/Margin/VBox/InspectListButtons"]
+layout_mode = 2
+text = "Previous"
+
+[node name="Next" type="Button" parent="Panel/Margin/VBox/InspectListButtons"]
+layout_mode = 2
+text = "Next"
+
+[node name="Open" type="Button" parent="Panel/Margin/VBox/InspectListButtons"]
+layout_mode = 2
+text = "Open attempt"
+
+[node name="Back" type="Button" parent="Panel/Margin/VBox/InspectListButtons"]
+layout_mode = 2
+text = "Home"
+
+[node name="InspectViewButtons" type="HBoxContainer" parent="Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="PreviousEvent" type="Button" parent="Panel/Margin/VBox/InspectViewButtons"]
+layout_mode = 2
+text = "< Event"
+
+[node name="Pause" type="Button" parent="Panel/Margin/VBox/InspectViewButtons"]
+layout_mode = 2
+text = "Pause"
+
+[node name="NextEvent" type="Button" parent="Panel/Margin/VBox/InspectViewButtons"]
+layout_mode = 2
+text = "Event >"
+
+[node name="Exit" type="Button" parent="Panel/Margin/VBox/InspectViewButtons"]
+layout_mode = 2
+text = "Back to list"
+
 [node name="Questionnaire" type="VBoxContainer" parent="Panel/Margin/VBox" unique_id=998926066]
 layout_mode = 2
 theme_override_constants/separation = 5
@@ -192,6 +245,7 @@ value = 50.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Mental" unique_id=813263239]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Physical" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=1380591277]
 custom_minimum_size = Vector2(0, 42)
@@ -201,6 +255,7 @@ value = 50.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Physical" unique_id=2079296866]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Temporal" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=262383236]
 custom_minimum_size = Vector2(0, 42)
@@ -210,6 +265,7 @@ value = 50.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Temporal" unique_id=1122175997]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Performance" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=1200221550]
 custom_minimum_size = Vector2(0, 42)
@@ -219,6 +275,7 @@ value = 50.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Performance" unique_id=1833235109]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Effort" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=642439782]
 custom_minimum_size = Vector2(0, 42)
@@ -228,6 +285,7 @@ value = 50.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Effort" unique_id=188387926]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Frustration" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=1207005642]
 custom_minimum_size = Vector2(0, 42)
@@ -237,6 +295,7 @@ value = 50.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Frustration" unique_id=980867980]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Borg" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=310904424]
 custom_minimum_size = Vector2(0, 42)
@@ -246,6 +305,7 @@ value = 3.0
 
 [node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Borg" unique_id=1232593138]
 layout_mode = 0
+mouse_filter = 2
 
 [node name="Submit" type="Button" parent="Panel/Margin/VBox/Questionnaire" unique_id=1659971126]
 layout_mode = 2

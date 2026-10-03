@@ -29,6 +29,8 @@ enum SuiteState {
 	INVALID_RETRY,
 	QUESTIONNAIRE,
 	COMPLETE,
+	INSPECT_LIST,
+	INSPECT_VIEW,
 }
 
 @export_group("Session")
@@ -73,6 +75,10 @@ var _waiting_instruction := ""
 var _review_condition_id := ""
 var _review_trial_label := ""
 var _last_completed_session_dir := ""
+var _inspection_sessions: Array[Dictionary] = []
+var _inspection_index := 0
+var _inspection_note := ""
+var _inspection_update_seconds := 0.0
 
 
 func _enter_tree() -> void:
@@ -103,6 +109,14 @@ func _ready() -> void:
 	suite_panel.mode_requested.connect(_cycle_mode)
 	suite_panel.continue_requested.connect(_on_continue)
 	suite_panel.replay_requested.connect(_on_replay_requested)
+	suite_panel.inspect_requested.connect(_open_inspection_list)
+	suite_panel.inspect_move_requested.connect(_move_inspection_selection)
+	suite_panel.inspect_open_requested.connect(_open_inspection_session)
+	suite_panel.inspect_back_requested.connect(show_home)
+	suite_panel.inspect_pause_requested.connect(_toggle_inspection_pause)
+	suite_panel.inspect_event_requested.connect(_step_inspection_event)
+	suite_panel.inspect_exit_requested.connect(_exit_inspection_session)
+	suite_panel.cancel_preparation_requested.connect(_cancel_preparation)
 	suite_panel.questionnaire_submitted.connect(_on_questionnaire_submitted)
 	runtime.task_completed.connect(_on_task_completed)
 	runtime.trial_stopped.connect(_on_trial_stopped)
@@ -119,6 +133,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if _state == SuiteState.INSPECT_VIEW:
+		_inspection_update_seconds += delta
+		if _inspection_update_seconds >= 0.15:
+			_inspection_update_seconds = 0.0
+			_update_inspection_view()
 	if _state == SuiteState.WAITING_FOR_GUARD and guard.is_ready_for_trial():
 		_begin_countdown()
 	elif _state == SuiteState.COUNTDOWN:
@@ -157,6 +176,15 @@ func show_home() -> void:
 
 
 func _start_new() -> void:
+	if _has_saved_state():
+		show_home()
+		return
+	# Preserve an older protocol's progress before creating a new plan.
+	if FileAccess.file_exists(_state_path()):
+		var backup := _state_path() + ".%s.%s.bak" % [str(Time.get_unix_time_from_system()), str(Time.get_ticks_usec())]
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(_state_path()), ProjectSettings.globalize_path(backup)) != OK:
+			suite_panel.details.text = "Could not preserve the previous plan. Start new was cancelled."
+			return
 	_plan = StudyTrialCatalog.build_plan(participant_number, run_mode)
 	_plan_index = 0
 	_invalid_attempts.clear()
@@ -201,6 +229,12 @@ func _on_continue() -> void:
 		_prepare_trial()
 	elif _state == SuiteState.REVIEW:
 		_continue_after_review()
+
+
+func _cancel_preparation() -> void:
+	if _state in [SuiteState.CONDITION_SETUP, SuiteState.WAITING_FOR_GUARD, SuiteState.COUNTDOWN]:
+		# The saved plan remains available through Resume.
+		show_home()
 
 
 func _prepare_condition() -> void:
@@ -290,7 +324,15 @@ func _start_current_trial() -> void:
 	if runtime.start_trial():
 		_state = SuiteState.RUNNING
 	else:
-		_prepare_trial.call_deferred()
+		guard.disarm()
+		_state = SuiteState.WAITING_FOR_GUARD
+		_set_current_task_active(false)
+		_set_pointer_enabled(true)
+		_place_panel_in_front(suite_panel_3d, 1.55)
+		_set_suite_panel_active(true)
+		suite_panel.show_waiting("Trial preflight failed; see the Godot log.",
+			"Cancel preparation, correct the configuration, then Resume this plan.",
+			_plan_index, _plan.size())
 
 
 func _on_task_completed(_success: bool, _metrics: Dictionary) -> void:
@@ -337,6 +379,7 @@ func _on_replay_requested() -> void:
 	_set_pointer_enabled(false)
 	_set_suite_panel_active(false)
 	_set_current_task_active(true)
+	runtime.replay.trackable_root = _current_task
 	if not runtime.replay_session(_last_completed_session_dir):
 		_set_current_task_active(false)
 		_show_review("Replay could not start. The saved trial is unchanged.")
@@ -347,6 +390,191 @@ func _on_replay_finished() -> void:
 		return
 	_set_current_task_active(false)
 	_show_review("Replay finished. Replay again or continue to the next trial.")
+
+
+func _open_inspection_list() -> void:
+	if _state != SuiteState.HOME:
+		return
+	guard.disarm()
+	_inspection_sessions = StudySessionCatalog.list_sessions(runtime.recorder.output_root)
+	_inspection_index = 0
+	_inspection_note = ""
+	_state = SuiteState.INSPECT_LIST
+	_show_inspection_list()
+
+
+func _show_inspection_list() -> void:
+	_set_suite_panel_active(true)
+	_set_pointer_enabled(true)
+	_place_panel_in_front(suite_panel_3d, 1.55)
+	if _inspection_sessions.is_empty():
+		suite_panel.show_inspection_list(0, 0,
+			"Copy Quest attempt folders into user://study_inspection_import, or record a trial here.", false)
+		return
+	var session := _inspection_sessions[_inspection_index]
+	var metadata := session["metadata"] as Dictionary
+	var summary := session["summary"] as Dictionary
+	var description := "%s\n%s / %s / %s\n%s  •  %.1f s\n%s" % [
+		String(session["path"]).get_file(),
+		String(metadata.get("participant_id", "?")),
+		String(metadata.get("condition_id", "?")),
+		String(metadata.get("task_id", "?")),
+		String(session["status"]),
+		float(summary.get("duration_seconds", 0.0)),
+		_inspection_note if not _inspection_note.is_empty() else "Saved files are opened read-only.",
+	]
+	suite_panel.show_inspection_list(_inspection_index, _inspection_sessions.size(),
+		description, bool(session["playable"]))
+
+
+func _move_inspection_selection(direction: int) -> void:
+	if _state != SuiteState.INSPECT_LIST or _inspection_sessions.is_empty():
+		return
+	_inspection_index = clampi(_inspection_index + direction, 0, _inspection_sessions.size() - 1)
+	_inspection_note = ""
+	_show_inspection_list()
+
+
+func _open_inspection_session() -> void:
+	if _state != SuiteState.INSPECT_LIST or _inspection_sessions.is_empty():
+		return
+	var session := _inspection_sessions[_inspection_index]
+	if not bool(session["playable"]):
+		return
+	var metadata := session["metadata"] as Dictionary
+	var preflight := metadata.get("trial_preflight", {}) as Dictionary
+	var extensions := preflight.get("extensions", {}) as Dictionary
+	var suite_data := extensions.get("StudySuiteStage", {}) as Dictionary
+	var config := suite_data.get("task_configuration", {}) as Dictionary
+	var task_id := String(metadata.get("task_id", ""))
+	if not _inspection_has_configuration(task_id, config):
+		_inspection_note = "Task configuration is missing; this recording cannot restore the task scene."
+		_show_inspection_list()
+		return
+	_clear_task()
+	_current_task = _create_task({"task_id": task_id, "configuration": config})
+	if not _current_task:
+		_inspection_note = "The task scene could not be loaded."
+		_show_inspection_list()
+		return
+	task_container.add_child(_current_task)
+	var transform_data := suite_data.get("task_world_transform", {}) as Dictionary
+	if transform_data.has("origin") and transform_data.has("basis"):
+		_current_task.global_transform = _decode_task_transform(transform_data)
+		_inspection_note = "Shifted to viewer; recorded task placement preserved."
+	else:
+		_place_task(_current_task, task_id)
+		_inspection_note = "Task placement was not captured; spatial alignment is approximate."
+	if _current_task is StudyUIPanel3D:
+		(_current_task as StudyUIPanel3D).show_for_inspection()
+	else:
+		_current_task.visible = true
+	_state = SuiteState.INSPECT_VIEW
+	confirmation_router.set_enabled(true)
+	_set_pointer_enabled(true)
+	_place_inspection_panel()
+	_set_suite_panel_active(true)
+	runtime.replay.pause_at_end = true
+	runtime.replay.set_inspection_anchor(_head.global_transform)
+	runtime.replay.trackable_root = _current_task
+	if not runtime.replay_session(String(session["path"])):
+		_state = SuiteState.INSPECT_LIST
+		runtime.replay.clear_inspection_anchor()
+		runtime.replay.pause_at_end = false
+		_clear_task()
+		_inspection_note = "The samples could not be loaded; saved files were not changed."
+		_show_inspection_list()
+		return
+	if transform_data.has("origin") and transform_data.has("basis"):
+		_current_task.global_transform = (
+			runtime.replay.get_world_from_recorded() * _decode_task_transform(transform_data)
+		)
+	else:
+		_place_legacy_inspection_task(task_id)
+	runtime.replay.seek_normalized(0.0)
+	_update_inspection_view()
+
+
+func _inspection_has_configuration(task_id: String, config: Dictionary) -> bool:
+	match task_id:
+		"pointing":
+			return config.has_all(["ring_diameter_px", "target_width_px", "measured_selection_count"])
+		"slider":
+			return config.has_all(["start_value", "target_value", "tolerance"])
+		"grab_place":
+			return config.has_all(["route_scale", "position_tolerance_m", "require_rotation_match", "rotation_tolerance_deg"])
+	return false
+
+
+func _decode_task_transform(data: Dictionary) -> Transform3D:
+	var basis_data := data["basis"] as Dictionary
+	return Transform3D(Basis(
+		_array_to_vector3(basis_data.get("x", [])),
+		_array_to_vector3(basis_data.get("y", [])),
+		_array_to_vector3(basis_data.get("z", []))
+	), _array_to_vector3(data["origin"]))
+
+
+func _array_to_vector3(value: Variant) -> Vector3:
+	if value is Array and value.size() >= 3:
+		return Vector3(float(value[0]), float(value[1]), float(value[2]))
+	return Vector3.ZERO
+
+
+func _place_inspection_panel() -> void:
+	_place_panel_in_front(suite_panel_3d, 1.20)
+	suite_panel_3d.global_position += _head.global_basis.x * 0.88
+	suite_panel_3d.look_at(_head.global_position, Vector3.UP, true)
+
+
+func _place_legacy_inspection_task(task_id: String) -> void:
+	var initial_head := runtime.replay.get_world_from_recorded() * runtime.replay.get_initial_recorded_head()
+	var forward := -initial_head.basis.z
+	forward.y = 0.0
+	forward = forward.normalized() if forward.length_squared() > 0.001 else Vector3.FORWARD
+	if task_id == "grab_place":
+		_current_task.global_position = Vector3(initial_head.origin.x, 0.0, initial_head.origin.z)
+		_current_task.look_at(_current_task.global_position + forward, Vector3.UP)
+	else:
+		_current_task.global_position = initial_head.origin + forward * 1.55 + Vector3(0.0, -0.10, 0.0)
+		_current_task.look_at(initial_head.origin, Vector3.UP, true)
+
+
+func _update_inspection_view() -> void:
+	if _state != SuiteState.INSPECT_VIEW:
+		return
+	var session := _inspection_sessions[_inspection_index]
+	var metadata := session["metadata"] as Dictionary
+	var description := "%s / %s\n%s\n%s" % [
+		String(metadata.get("participant_id", "?")),
+		String(metadata.get("trial_id", "?")),
+		String(session["status"]),
+		_inspection_note,
+	]
+	suite_panel.show_inspection_view(description, runtime.replay.get_inspection_status())
+
+
+func _toggle_inspection_pause() -> void:
+	if _state == SuiteState.INSPECT_VIEW:
+		runtime.toggle_replay_pause()
+		_update_inspection_view()
+
+
+func _step_inspection_event(direction: int) -> void:
+	if _state == SuiteState.INSPECT_VIEW:
+		runtime.replay.step_inspection_event(direction)
+		_update_inspection_view()
+
+
+func _exit_inspection_session() -> void:
+	if _state != SuiteState.INSPECT_VIEW:
+		return
+	_state = SuiteState.INSPECT_LIST
+	runtime.stop_replay()
+	runtime.replay.pause_at_end = false
+	runtime.replay.clear_inspection_anchor()
+	_clear_task()
+	_show_inspection_list()
 
 
 func _continue_after_review() -> void:
@@ -411,7 +639,9 @@ func _show_questionnaire(condition_id: String) -> void:
 func _on_questionnaire_submitted(values: Dictionary) -> void:
 	if _state != SuiteState.QUESTIONNAIRE:
 		return
-	_write_questionnaire(_active_condition_id, values)
+	if not _write_questionnaire(_active_condition_id, values):
+		suite_panel.details.text = "Could not save the questionnaire. Check study storage and submit again."
+		return
 	_pending_questionnaire_condition = ""
 	_write_suite_state()
 	if _plan_index >= _plan.size():
@@ -605,6 +835,8 @@ func _condition_instructions(condition: StudyConditionDefinition) -> String:
 		roles["point"], roles["select"], roles["grab"], roles["move"], roles["turn"],
 	]
 	if condition.uses_external_joystick():
+		if condition.joypad_name_contains == "CHANGE_ME":
+			instructions += "\n\nResearcher setup: replace CHANGE_ME with the joystick name before this block."
 		instructions += "\n\nConnected Godot joypads:\n%s" % _connected_joypad_names_text()
 	return instructions
 
@@ -767,13 +999,23 @@ func _load_suite_state() -> bool:
 	return not _plan.is_empty()
 
 
-func _write_questionnaire(condition_id: String, values: Dictionary) -> void:
+func _write_questionnaire(condition_id: String, values: Dictionary) -> bool:
 	var path := runtime.recorder.output_root.path_join("questionnaires.csv")
 	var exists := FileAccess.file_exists(path)
+	if exists:
+		var existing := FileAccess.open(path, FileAccess.READ)
+		if not existing:
+			return false
+		while not existing.eof_reached():
+			var row := existing.get_csv_line()
+			if row.size() == 11 and row[0] == _participant_id() and row[1] == condition_id:
+				# A crash after the CSV write but before suite-state update should
+				# not create a second questionnaire for the same block on Resume.
+				return true
 	var file := FileAccess.open(path, FileAccess.READ_WRITE if exists else FileAccess.WRITE)
 	if not file:
 		push_error("Could not write questionnaire CSV: %s" % FileAccess.get_open_error())
-		return
+		return false
 	if exists:
 		file.seek_end()
 	else:
@@ -794,6 +1036,8 @@ func _write_questionnaire(condition_id: String, values: Dictionary) -> void:
 		str(values["effort"]), str(values["frustration"]),
 		str(tlx_mean), str(values["borg_cr10"]), str(Time.get_unix_time_from_system()),
 	]))
+	file.flush()
+	return file.get_error() == OK
 
 
 func validate_trial_start() -> Dictionary:
@@ -816,6 +1060,7 @@ func get_trial_metadata() -> Dictionary:
 		"variant_id": String(entry["variant_id"]),
 		"repetition": int(entry["repetition"]),
 		"task_configuration": entry["configuration"],
+		"task_world_transform": _current_task.global_transform if is_instance_valid(_current_task) else Transform3D.IDENTITY,
 		"invalid_attempt_number": int(_invalid_attempts.get(attempt_key, 0)),
 		"attempt_number": maxi(0, int(_attempt_numbers.get(attempt_key, 1)) - 1),
 	}

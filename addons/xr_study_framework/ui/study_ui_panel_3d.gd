@@ -43,6 +43,13 @@ func set_active(active: bool) -> void:
 		_interaction_area.collision_layer = _enabled_collision_layer if active else 0
 
 
+func show_for_inspection() -> void:
+	# Display recorded task state without allowing pointer input to score it.
+	set_active(true)
+	if is_instance_valid(_interaction_area):
+		_interaction_area.collision_layer = 0
+
+
 func _apply_configuration() -> void:
 	if not is_instance_valid(viewport) or not is_instance_valid(display):
 		return

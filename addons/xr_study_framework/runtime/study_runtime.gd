@@ -1,6 +1,8 @@
 class_name StudyRuntime
 extends Node
 
+const FRAMEWORK_VERSION := "0.9.0"
+
 signal trial_started(session_dir: String)
 signal trial_stopped(session_dir: String)
 signal task_completed(success: bool, metrics: Dictionary)
@@ -86,6 +88,7 @@ func start_trial() -> bool:
 	recorder.set_context(participant_id, condition_id, trial_id, task_id)
 	var stage_root := get_parent()
 	var started := recorder.start_recording({
+		"framework_version": FRAMEWORK_VERSION,
 		"experiment_version": experiment_version,
 		"project_revision": project_revision,
 		"gxdk_revision": gxdk_revision,
@@ -219,6 +222,10 @@ func is_replay_paused() -> bool:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	# Developer shortcuts must not start, stop, or replay a suite attempt outside
+	# its guarded lifecycle. The suite owns all trial transitions.
+	if not get_tree().get_nodes_in_group(&"study_trial_extension").is_empty():
+		return
 	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
