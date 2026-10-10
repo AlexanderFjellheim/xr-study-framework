@@ -70,6 +70,41 @@ func run() -> void:
 		await process_frame
 	for path: String in original_files:
 		check(FileAccess.get_file_as_bytes(path) == original_files[path], "Inspection altered source: " + path)
+	# Legacy grab sessions have placement events but no recorded progress field.
+	var grab_path := fixture_root.path_join("grab_progress")
+	DirAccess.make_dir_recursive_absolute(grab_path)
+	var grab_meta := {"participant_id": "PTEST", "task_id": "grab_place", "trial_id": "grab_progress",
+		"trial_preflight": {"extensions": {"StudySuiteStage": {"task_configuration": StudyTrialCatalog.PRACTICE.grab_place}}}}
+	var grab_file := FileAccess.open(grab_path.path_join("metadata.json"), FileAccess.WRITE)
+	grab_file.store_string(JSON.stringify(grab_meta))
+	grab_file.close()
+	grab_file = FileAccess.open(grab_path.path_join("samples.bin"), FileAccess.WRITE)
+	grab_file.store_var({"schema_version": 2})
+	for time_us: int in [0, 2000000]:
+		grab_file.store_var({"t_us": time_us, "physics_tick": time_us / 10000, "head": Transform3D.IDENTITY})
+	grab_file.close()
+	grab_file = FileAccess.open(grab_path.path_join("events.jsonl"), FileAccess.WRITE)
+	for index: int in 3:
+		grab_file.store_line(JSON.stringify({"t_us": (index + 1) * 500000, "event_type": "placement_item_succeeded", "payload": {"object_id": "object_%d" % index}}))
+	grab_file.close()
+	var grab_bytes := FileAccess.get_file_as_bytes(grab_path.path_join("events.jsonl"))
+	stage._state = StudySuiteRunner.SuiteState.HOME
+	stage._open_inspection_list()
+	for index: int in stage._inspection_sessions.size():
+		if stage._inspection_sessions[index].path == grab_path:
+			stage._inspection_index = index
+	stage._open_inspection_session()
+	var grab_task := stage._current_task as StudyGrabPlaceTask
+	check(grab_task != null, "Grab recording opens")
+	stage.runtime.replay.seek_seconds(1.6)
+	check(grab_task._instruction.text == "Objects remaining: 0 / 3", "Replay shows all placement completions")
+	stage.runtime.replay.seek_seconds(0.75)
+	check(grab_task._instruction.text == "Objects remaining: 2 / 3", "Backward seek restores remaining count")
+	stage.runtime.replay.seek_seconds(0.0)
+	check(grab_task._instruction.text == "Objects remaining: 3 / 3", "Replay start restores initial count")
+	check(FileAccess.get_file_as_bytes(grab_path.path_join("events.jsonl")) == grab_bytes, "Progress reconstruction is read-only")
+	stage._exit_inspection_session()
+	await process_frame
 	var body := RigidBody3D.new()
 	body.collision_layer = 7
 	body.collision_mask = 9

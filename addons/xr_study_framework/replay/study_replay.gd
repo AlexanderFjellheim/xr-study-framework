@@ -3,6 +3,7 @@ extends Node
 
 signal replay_started(session_dir: String)
 signal replay_event(event: Dictionary)
+signal position_applied(time_us: float)
 signal replay_finished()
 signal replay_status_changed(text: String)
 
@@ -376,6 +377,7 @@ func _apply_at_time(time_us: float) -> void:
 	)
 
 	_apply_trackables(a.get("trackables", {}), b.get("trackables", {}), weight)
+	position_applied.emit(time_us)
 
 
 func _apply_trackables(a_states: Dictionary, b_states: Dictionary, weight: float) -> void:

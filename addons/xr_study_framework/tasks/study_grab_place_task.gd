@@ -53,6 +53,7 @@ var _last_grab_attempt_key := ""
 var _out_of_bounds_resets := 0
 var _active := false
 var _layout_scaled := false
+var _replay_placements: Array[Dictionary] = []
 
 
 func _enter_tree() -> void:
@@ -83,7 +84,37 @@ func _ready() -> void:
 		_targets[index].body_entered.connect(_on_target_body_entered.bind(index))
 		_targets[index].body_exited.connect(_on_target_body_exited.bind(index))
 	_resolve_player_nodes()
+	_runtime.replay.replay_started.connect(_cache_replay_progress)
+	_runtime.replay.position_applied.connect(_show_replay_progress)
 	_update_instruction()
+
+
+func _process(_delta: float) -> void:
+	# A compact readout below the viewer's gaze, also using the review camera
+	# on desktop. It follows the viewer rather than the recorded participant.
+	var camera := get_viewport().get_camera_3d()
+	if camera and is_instance_valid(_instruction):
+		_instruction.global_transform = camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.38, -1.6))
+
+
+func _cache_replay_progress(_session_dir: String) -> void:
+	_replay_placements.clear()
+	for event: Dictionary in _runtime.replay.get_recorded_events():
+		if event.get("event_type") == "placement_item_succeeded":
+			_replay_placements.append(event)
+	_show_replay_progress(0.0)
+
+
+func _show_replay_progress(time_us: float) -> void:
+	# Recompute from unique completion events so backward seeks also work.
+	# Existing recordings already contain these events; no data migration needed.
+	var completed := {}
+	for event: Dictionary in _replay_placements:
+		if float(event.get("t_us", 0)) <= time_us:
+			var object_id := String(event.get("payload", {}).get("object_id", ""))
+			if not object_id.is_empty():
+				completed[object_id] = true
+	_instruction.text = "Objects remaining: %d / %d" % [maxi(0, _objects.size() - completed.size()), _objects.size()]
 
 
 func _physics_process(delta: float) -> void:
@@ -294,7 +325,7 @@ func _complete_task() -> void:
 		"left_hand_path_m": _left_hand_path_m,
 		"right_hand_path_m": _right_hand_path_m,
 	}
-	_instruction.text = "Course complete"
+	_instruction.text = "Objects remaining: 0 / %d" % _objects.size()
 	_runtime.record_event(&"placement_succeeded", metrics)
 	_runtime.complete_task(true, metrics)
 
@@ -447,7 +478,7 @@ func _update_instruction() -> void:
 	if not is_instance_valid(_instruction):
 		return
 	var remaining := _completed.size() - _completed.count(true)
-	_instruction.text = "Place all three shapes in their matching targets\nAny order • either hand • contact and pickup are both valid\n%d remaining" % remaining
+	_instruction.text = "Objects remaining: %d / %d" % [remaining, _objects.size()]
 
 
 func _strings(values: Array[StringName]) -> Array[String]:

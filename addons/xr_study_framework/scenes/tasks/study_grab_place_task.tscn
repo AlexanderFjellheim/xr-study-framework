@@ -77,12 +77,12 @@ script = ExtResource("1_task")
 
 [node name="Instruction" type="Label3D" parent="." unique_id=1767858781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -2.2)
-pixel_size = 0.002
+pixel_size = 0.001
 billboard = 1
 no_depth_test = true
-text = "Place all three shapes in their matching targets"
+text = "Objects remaining: 3 / 3"
 font_size = 30
-outline_size = 7
+outline_size = 4
 autowrap_mode = 2
 width = 760.0
 
