@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 		_poll_hand_only_gestures()
 	elif _condition.input_mode == StudyConditionDefinition.InputMode.HANDS_WITH_FINGER_JOYSTICK:
 		_poll_joystick()
-		_poll_joystick_strafe_gestures()
+		_poll_turn_gestures()
 	_update_pulses(delta)
 
 
@@ -82,33 +82,31 @@ func _poll_hand_only_gestures() -> void:
 	_gesture_edge(_left_hand, &"left", SWIPE_BACKWARD, MOVE_BACK, MOVE_FORWARD, "move_backward")
 	_gesture_edge(_left_hand, &"left", SWIPE_LEFT, MOVE_LEFT, MOVE_RIGHT, "strafe_left")
 	_gesture_edge(_left_hand, &"left", SWIPE_RIGHT, MOVE_RIGHT, MOVE_LEFT, "strafe_right")
+	_poll_turn_gestures()
+	_stop_edge(_left_hand, &"left")
+
+
+func _poll_turn_gestures() -> void:
 	_gesture_edge(_right_hand, &"right", SWIPE_LEFT, TURN_LEFT, TURN_RIGHT, "turn_left", TURN_PULSE_SECONDS)
 	_gesture_edge(_right_hand, &"right", SWIPE_RIGHT, TURN_RIGHT, TURN_LEFT, "turn_right", TURN_PULSE_SECONDS)
-	_stop_edge(_left_hand, &"left")
 	_stop_edge(_right_hand, &"right")
 
 
-func _poll_joystick_strafe_gestures() -> void:
-	# A right-hand finger joystick uses X for turning and Y for forward/back.
-	# Left-hand swipes retain lateral agency without adding a mode switch.
-	_gesture_edge(_left_hand, &"left", SWIPE_LEFT, MOVE_LEFT, MOVE_RIGHT, "strafe_left")
-	_gesture_edge(_left_hand, &"left", SWIPE_RIGHT, MOVE_RIGHT, MOVE_LEFT, "strafe_right")
-	_stop_edge(_left_hand, &"left")
-
-
 func _poll_joystick() -> void:
+	var input := _read_joystick_axes()
+	_set_axis(MOVE_BACK, MOVE_FORWARD, input.y)
+	_set_axis(MOVE_LEFT, MOVE_RIGHT, input.x)
+
+
+func _read_joystick_axes() -> Vector2:
 	var device_id := StudyJoypadResolver.find_name_contains(_condition.joypad_name_contains)
 	if device_id < 0:
-		_set_axis(MOVE_BACK, MOVE_FORWARD, 0.0)
-		_set_axis(TURN_LEFT, TURN_RIGHT, 0.0)
-		return
+		return Vector2.ZERO
 	var x := Input.get_joy_axis(device_id, _condition.joypad_x_axis)
 	var y := Input.get_joy_axis(device_id, _condition.joypad_y_axis)
 	if _condition.joypad_invert_y:
 		y = -y
-	var input := _radial_dead_zone(Vector2(x, y), _condition.joypad_dead_zone)
-	_set_axis(MOVE_BACK, MOVE_FORWARD, input.y)
-	_set_axis(TURN_LEFT, TURN_RIGHT, input.x)
+	return _radial_dead_zone(Vector2(x, y), _condition.joypad_dead_zone)
 
 
 func _gesture_edge(
@@ -136,10 +134,12 @@ func _stop_edge(source: Node, hand: StringName) -> void:
 	_previous_gestures[key] = pressed
 	if pressed and not was_pressed:
 		_pulses.clear()
-		_release_action(MOVE_LEFT)
-		_release_action(MOVE_RIGHT)
-		_release_action(MOVE_BACK)
-		_release_action(MOVE_FORWARD)
+		# In the hybrid condition, right-hand stop affects only gesture turning.
+		if not _condition.uses_external_joystick():
+			_release_action(MOVE_LEFT)
+			_release_action(MOVE_RIGHT)
+			_release_action(MOVE_BACK)
+			_release_action(MOVE_FORWARD)
 		_release_action(TURN_LEFT)
 		_release_action(TURN_RIGHT)
 		_record_command(hand, TAP_THUMB, "stop")

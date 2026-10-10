@@ -69,6 +69,16 @@ func apply_active_condition() -> bool:
 	return _applied
 
 
+func set_locomotion_paused(paused: bool) -> void:
+	if not paused:
+		apply_active_condition()
+		return
+	_set_provider_group(CONTROLLER_GROUP, false)
+	_set_provider_group(BRIDGED_GROUP, false)
+	if is_instance_valid(_bridge):
+		_bridge.disable()
+
+
 func validate_trial_start() -> Dictionary:
 	var errors := _errors.duplicate()
 	if not _applied:

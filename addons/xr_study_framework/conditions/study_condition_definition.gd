@@ -32,7 +32,7 @@ enum TurnStyle {
 @export_range(0, 15, 1) var joypad_x_axis := 0
 @export_range(0, 15, 1) var joypad_y_axis := 1
 @export var joypad_invert_y := true
-@export_range(0, 31, 1) var joypad_confirm_button := 7
+@export_range(0, 31, 1) var joypad_confirm_button := 0
 @export_range(0.0, 0.95, 0.01) var joypad_dead_zone := 0.20
 
 
@@ -69,14 +69,14 @@ func get_input_roles() -> Dictionary:
 		InputMode.HANDS_WITH_FINGER_JOYSTICK:
 			return {
 				"point": "left or right palm pointer",
-				"select": "finger-joystick button",
+				"select": "left joystick button: left pointer; right pinch: right pointer",
 				"grab": "physical contact or grasp (grip)",
-				"move": "finger joystick; left swipes strafe",
-				"turn": "finger joystick horizontal axis",
+				"move": "left joystick: forward/back and strafe; left swipes disabled",
+				"turn": "right-hand swipe left/right",
 			}
 	return {
 		"point": "left or right palm pointer (controller fallback)",
-		"select": "matching controller trigger",
+		"select": "matching controller trigger or X (left) / A (right)",
 		"grab": "physical contact or grip",
 		"move": "left controller primary stick",
 		"turn": "right controller primary stick",
@@ -90,6 +90,7 @@ func to_metadata() -> Dictionary:
 		"input_mode": input_mode_name(input_mode),
 		"turn_style": turn_style_name(turn_style),
 		"input_roles": get_input_roles(),
+		"input_mapping_version": 2,
 	}
 	if uses_external_joystick():
 		metadata["finger_joystick"] = {
@@ -98,6 +99,7 @@ func to_metadata() -> Dictionary:
 			"y_axis": joypad_y_axis,
 			"invert_y": joypad_invert_y,
 			"confirm_button": joypad_confirm_button,
+			"hand": "left",
 			"dead_zone": joypad_dead_zone,
 		}
 	return metadata

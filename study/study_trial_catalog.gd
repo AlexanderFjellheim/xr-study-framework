@@ -5,7 +5,10 @@ enum RunMode {
 	SMOKE,
 	PILOT,
 	FULL,
+	PRACTICE_ONLY,
 }
+
+const CATALOG_VERSION := 2
 
 const CONDITION_ORDERS := [
 	["controller_only_v1", "hand_tracking_only_v1", "hand_tracking_finger_joystick_v1"],
@@ -24,7 +27,7 @@ const TASK_ORDERS := [
 
 const VARIANTS := {
 	"pointing": [
-		{"variant_id": "P_D320_W112", "ring_diameter_px": 320.0, "target_width_px": 112.0, "measured_selection_count": 18},
+		{"variant_id": "P_D350_W112", "ring_diameter_px": 350.0, "target_width_px": 112.0, "measured_selection_count": 18},
 		{"variant_id": "P_D430_W80", "ring_diameter_px": 430.0, "target_width_px": 80.0, "measured_selection_count": 18},
 		{"variant_id": "P_D540_W56", "ring_diameter_px": 540.0, "target_width_px": 56.0, "measured_selection_count": 18},
 	],
@@ -41,7 +44,7 @@ const VARIANTS := {
 }
 
 const PRACTICE := {
-	"pointing": {"variant_id": "practice_P_D280_W128", "ring_diameter_px": 280.0, "target_width_px": 128.0, "measured_selection_count": 9},
+	"pointing": {"variant_id": "practice_P_D400_W128", "ring_diameter_px": 400.0, "target_width_px": 128.0, "measured_selection_count": 9},
 	"slider": {"variant_id": "practice_S_20_60_T4", "start_value": 20.0, "target_value": 60.0, "tolerance": 4.0},
 	"grab_place": {"variant_id": "practice_G_ROUTE_065", "route_scale": 0.65, "position_tolerance_m": 0.16, "require_rotation_match": false, "rotation_tolerance_deg": 180.0},
 }
@@ -51,6 +54,8 @@ static func mode_name(mode: int) -> String:
 	match mode:
 		RunMode.PILOT:
 			return "Pilot (36 trials)"
+		RunMode.PRACTICE_ONLY:
+			return "Practice only (9 tasks)"
 		RunMode.FULL:
 			return "Full protocol (63 trials)"
 	return "Smoke test (9 trials)"
@@ -68,6 +73,8 @@ static func build_plan(participant_number: int, mode: int) -> Array[Dictionary]:
 			var task_id := String(task_order[task_index])
 			if mode != RunMode.SMOKE:
 				plan.append(_make_entry(condition_id, task_id, PRACTICE[task_id], 0, true, condition_index))
+			if mode == RunMode.PRACTICE_ONLY:
+				continue
 			var variants: Array = VARIANTS[task_id].duplicate(true)
 			if mode == RunMode.SMOKE:
 				variants = [variants[0]]
@@ -90,6 +97,7 @@ static func _make_entry(
 	var variant_id := String(configuration.get("variant_id", "variant"))
 	var trial_id := "%s_R%02d" % [variant_id, repetition]
 	return {
+		"catalog_version": CATALOG_VERSION,
 		"condition_id": condition_id,
 		"condition_index": condition_index,
 		"task_id": task_id,

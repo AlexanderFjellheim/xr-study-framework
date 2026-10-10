@@ -7,4 +7,5 @@ script = ExtResource("1")
 condition_id = &"hand_tracking_finger_joystick_v1"
 display_name = "Optical hands + finger joystick"
 input_mode = 2
-joypad_name_contains = "Playstation"
+joypad_name_contains = "ESP"
+joypad_confirm_button = 0

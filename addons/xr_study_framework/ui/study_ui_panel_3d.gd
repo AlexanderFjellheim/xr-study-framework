@@ -70,6 +70,15 @@ func _cache_interaction_area() -> void:
 	for child: Node in display.get_children(true):
 		if child is Area3D:
 			_interaction_area = child as Area3D
+			if not Engine.is_editor_hint():
+				# Specialize the existing GXDK area, retaining its collider and display.
+				var viewport_value: Viewport = child.get("display_viewport")
+				var size_value: Vector2 = child.get("display_size")
+				var subrect_value: Rect2i = child.get("display_subrect")
+				child.set_script(preload("res://addons/xr_study_framework/ui/study_ui_pointer_area.gd"))
+				child.set("display_viewport", viewport_value)
+				child.set("display_size", size_value)
+				child.set("display_subrect", subrect_value)
 			_enabled_collision_layer = _interaction_area.collision_layer
 			return
 	push_error("StudyUIPanel3D could not find GXDK's interaction Area3D.")
