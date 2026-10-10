@@ -57,6 +57,11 @@ enum SuiteState {
 @onready var suite_panel: StudySuitePanel = $StudySuitePanel3D/Viewport/Panel
 @onready var start_marker: Node3D = $StudyStartMarker
 
+var _xr_focused := true
+var _xr_user_present := true
+var _xr_focus_seen := false
+var _xr_recovery_pending := false
+var _suspended_rig_handlers: Dictionary = {}
 
 var _head: Node3D
 var _left_hand: Node3D
@@ -142,6 +147,15 @@ func _ready() -> void:
 	runtime.trial_invalidated.connect(_on_trial_invalidated)
 	guard.readiness_changed.connect(_on_guard_readiness_changed)
 	suite_panel.control_illustration.configure(_left_hand, _right_hand)
+	var openxr := XRServer.find_interface("OpenXR") as OpenXRInterface
+	if openxr and openxr.is_initialized():
+		_xr_focused = openxr.get_session_state() == OpenXRInterface.SESSION_STATE_FOCUSED
+		_xr_focus_seen = _xr_focused
+		openxr.session_visible.connect(_on_xr_focus_lost)
+		openxr.session_synchronized.connect(_on_xr_focus_lost)
+		openxr.session_stopping.connect(_on_xr_focus_lost)
+		openxr.session_focussed.connect(_on_xr_focus_gained)
+		openxr.user_presence_changed.connect(_on_xr_user_presence_changed)
 	_print_connected_joypads()
 	_install_ui_pointers.call_deferred()
 	_place_panel_in_front(suite_panel_3d, 1.55)
@@ -151,6 +165,17 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if not _xr_focused:
+		return
+	if _xr_recovery_pending:
+		var tracker := XRServer.get_tracker("head") as XRPositionalTracker
+		var pose := tracker.get_pose("default") if tracker else null
+		if not pose or not pose.has_tracking_data or pose.tracking_confidence != XRPose.XR_TRACKING_CONFIDENCE_HIGH:
+			return
+		_xr_recovery_pending = false
+		_restore_rig_handlers()
+		_record_xr_boundary("xr_tracking_recovered")
+		_refresh_xr_panel()
 	var menu_down: bool = _left_hand.get_input("menu_button") == true
 	var aim := XRServer.get_tracker("/user/fbhandaim/left") as XRPositionalTracker
 	if aim:
@@ -179,6 +204,79 @@ func _process(delta: float) -> void:
 			suite_panel.show_countdown(current_second, _trial_label(), _plan_index, _plan.size())
 		if _countdown_remaining <= 0.0:
 			_start_current_trial()
+
+
+func _on_xr_focus_lost() -> void:
+	_xr_focused = false
+	if not _xr_focus_seen:
+		return
+	if _suspended_rig_handlers.is_empty():
+		(get_node("LocalPlayer") as CharacterBody3D).velocity = Vector3.ZERO
+		for path: String in ["LocalPlayer/XROrigin3D/GXDKPhysicalMovementHandler", "LocalPlayer/GXDKLocomotionHandler"]:
+			var handler := get_node(path)
+			_suspended_rig_handlers[handler] = handler.is_physics_processing()
+			handler.set_physics_process(false)
+	if _state != SuiteState.MENU:
+		_record_xr_boundary("xr_focus_lost")
+		_toggle_menu("xr_focus_lost")
+
+
+func _on_xr_user_presence_changed(present: bool) -> void:
+	_xr_user_present = present
+	if not present:
+		_on_xr_focus_lost()
+	else:
+		var openxr := XRServer.find_interface("OpenXR") as OpenXRInterface
+		if openxr and openxr.get_session_state() == OpenXRInterface.SESSION_STATE_FOCUSED:
+			_on_xr_focus_gained()
+
+
+func _on_xr_focus_gained() -> void:
+	_xr_focused = _xr_user_present
+	_xr_focus_seen = true
+	_xr_recovery_pending = not _suspended_rig_handlers.is_empty()
+	print("Study XR focus regained; awaiting valid head pose=", _xr_recovery_pending)
+
+
+func _restore_rig_handlers() -> void:
+	get_node("LocalPlayer/GXDKRaycastBody").pid_controller.reset()
+	for handler: Node in _suspended_rig_handlers:
+		if is_instance_valid(handler):
+			handler.set_physics_process(_suspended_rig_handlers[handler])
+	_suspended_rig_handlers.clear()
+
+
+# GXDKStaging forwards the runtime recenter signal here; GXDK's physical
+# movement handler performs the actual Stage-space recenter, once.
+func pose_recentered() -> void:
+	if not is_instance_valid(_head):
+		return
+	_record_xr_boundary("xr_recenter_requested")
+	if _state != SuiteState.MENU:
+		_toggle_menu("xr_recentered")
+	_refresh_xr_panel()
+
+
+func _record_xr_boundary(event_name: String) -> void:
+	var payload := {"head_local_y": _head.position.y, "origin_y": _head.get_parent().position.y, "body_world_y": get_node("LocalPlayer").global_position.y, "reference_y": XRServer.get_reference_frame().origin.y}
+	print("Study ", event_name, ": ", payload)
+	# Boundary-only diagnostics survive Android's short log buffer. No samples
+	# or participant identifiers; this file is outside the study dataset.
+	var path := "user://xr_tracking_diagnostics.jsonl"
+	var file := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if file:
+		file.seek_end()
+		file.store_line(JSON.stringify({"event": event_name, "unix_time": Time.get_unix_time_from_system(), "height": payload}))
+	if runtime.is_recording():
+		runtime.record_event(StringName(event_name), payload)
+
+
+func _refresh_xr_panel() -> void:
+	# Camera transforms update after the runtime signal and GXDK's rig reset.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree() and _xr_focused and suite_panel_3d.visible:
+		_place_panel_in_front(suite_panel_3d, 1.55)
 
 
 func show_home() -> void:
@@ -349,7 +447,7 @@ func _restore_menu_task() -> void:
 
 
 func _resume_menu() -> void:
-	if _state != SuiteState.MENU:
+	if _state != SuiteState.MENU or not _xr_focused or _xr_recovery_pending:
 		return
 	_restore_menu_task()
 	_state = _menu_return_state
@@ -1212,6 +1310,8 @@ func get_trial_metadata() -> Dictionary:
 		"introduction_version": 3,
 		"ui_interaction_version": 5,
 		"menu_policy": "practice_resume_measured_restart",
+		"xr_origin_policy": "stage_runtime_floor_v3",
+		"xr_interruption_policy": "pause_practice_invalidate_measured",
 		"haptic_policy": "ui_hover_v1",
 		"catalog_version": int(entry.get("catalog_version", 1)),
 		"plan_index": _plan_index,

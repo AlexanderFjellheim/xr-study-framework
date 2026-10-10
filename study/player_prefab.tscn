@@ -7,6 +7,9 @@
 
 [node name="PlayerPrefab" unique_id=265793567 groups=["local_xr_player"] instance=ExtResource("1_player")]
 
+[node name="GXDKPhysicalMovementHandler" parent="XROrigin3D" index="0"]
+player_target_eye_height = 0.0
+
 [node name="ControllerStrafe" type="Node3D" parent="XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(360497191) index="0" unique_id=589964888 groups=["study_controller_locomotion"]]
 script = ExtResource("2_movement")
 rotation_speed = 0.0

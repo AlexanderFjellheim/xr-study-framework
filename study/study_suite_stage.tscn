@@ -51,6 +51,7 @@ material_override = SubResource("FloorMaterial")
 mesh = SubResource("BoxMesh_floor")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1731175217]
+position = Vector3(0, 0.05, 0)
 shape = SubResource("WorldBoundaryShape3D_cgnvh")
 
 [node name="LocalPlayer" parent="." unique_id=193548123 instance=ExtResource("2_player")]
