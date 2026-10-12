@@ -19,54 +19,36 @@ signal inspect_exit_requested
 signal cancel_preparation_requested
 signal questionnaire_submitted(values: Dictionary)
 
-@onready var title: Label = $Panel/Margin/VBox/Title
-@onready var status: Label = $Panel/Margin/VBox/Status
-@onready var details: Label = $Panel/Margin/VBox/Details
-@onready var progress: ProgressBar = $Panel/Margin/VBox/Progress
-@onready var home_buttons: HBoxContainer = $Panel/Margin/VBox/HomeButtons
-@onready var start_button: Button = $Panel/Margin/VBox/HomeButtons/Start
-@onready var resume_button: Button = $Panel/Margin/VBox/HomeButtons/Resume
-@onready var continue_button: Button = $Panel/Margin/VBox/Continue
-@onready var review_buttons: HBoxContainer = $Panel/Margin/VBox/ReviewButtons
-@onready var questionnaire: VBoxContainer = $Panel/Margin/VBox/Questionnaire
-@onready var inspect_list_buttons: HBoxContainer = $Panel/Margin/VBox/InspectListButtons
-@onready var inspect_view_buttons: HBoxContainer = $Panel/Margin/VBox/InspectViewButtons
-@onready var cancel_preparation_button: Button = $Panel/Margin/VBox/CancelPreparation
+@onready var title: Label = %Title
+@onready var status: Label = %Status
+@onready var details: Label = %Details
+@onready var progress: ProgressBar = %Progress
+@onready var home_buttons: HBoxContainer = %HomeButtons
+@onready var start_button: Button = %Start
+@onready var resume_button: Button = %Resume
+@onready var continue_button: Button = %Continue
+@onready var review_buttons: HBoxContainer = %ReviewButtons
+@onready var questionnaire: VBoxContainer = %Questionnaire
+@onready var inspect_list_buttons: HBoxContainer = %InspectListButtons
+@onready var inspect_view_buttons: HBoxContainer = %InspectViewButtons
+@onready var cancel_preparation_button: Button = %CancelPreparation
 
 var _scales: Dictionary = {}
-var rehearsal: HBoxContainer
-var rehearsal_target: Button
-var control_illustration: StudyControlIllustration
-var session_options: VBoxContainer
-var home_tools: HBoxContainer
+@onready var rehearsal: HBoxContainer = %Rehearsal
+@onready var rehearsal_target: Button = %SelectTarget
+@onready var control_illustration: StudyControlIllustration = %ControlIllustration
+@onready var session_options: VBoxContainer = %SessionOptions
+@onready var home_tools: HBoxContainer = %HomeTools
 var _home_context: Dictionary
 var _mode_buttons: Array[Button] = []
-var menu_buttons: HBoxContainer
-var guide_tabs: HBoxContainer
+@onready var menu_buttons: HBoxContainer = %MenuButtons
+@onready var guide_tabs: HBoxContainer = %GuideTabs
 
 
 func _ready() -> void:
-	rehearsal = HBoxContainer.new()
-	rehearsal.alignment = BoxContainer.ALIGNMENT_CENTER
-	$Panel/Margin/VBox.add_child(rehearsal)
-	$Panel/Margin/VBox.move_child(rehearsal, details.get_index() + 1)
-	rehearsal_target = Button.new()
-	rehearsal_target.text = "Try selecting me"
-	rehearsal_target.pressed.connect(func(): rehearsal_target.text = "Selected! Try again")
-	rehearsal.add_child(rehearsal_target)
-	var slider := HSlider.new()
-	slider.custom_minimum_size = Vector2(300, 44)
-	slider.value = 50
-	rehearsal.add_child(slider)
-	rehearsal.visible = false
-	control_illustration = StudyControlIllustration.new()
-	$Panel/Margin/VBox.add_child(control_illustration)
-	$Panel/Margin/VBox.move_child(control_illustration, details.get_index() + 1)
-	control_illustration.visible = false
-	cancel_preparation_button.text = "Return to main menu"
-	$Panel/Margin/VBox/HomeButtons/PreviousParticipant.pressed.connect(participant_changed.emit.bind(-1))
-	$Panel/Margin/VBox/HomeButtons/NextParticipant.pressed.connect(participant_changed.emit.bind(1))
-	$Panel/Margin/VBox/HomeButtons/Inspect.pressed.connect(inspect_requested.emit)
+	$Panel/Margin/VBox/SessionOptions/Participant/PreviousParticipant.pressed.connect(participant_changed.emit.bind(-1))
+	$Panel/Margin/VBox/SessionOptions/Participant/NextParticipant.pressed.connect(participant_changed.emit.bind(1))
+	$Panel/Margin/VBox/HomeTools/Inspect.pressed.connect(inspect_requested.emit)
 	start_button.pressed.connect(start_requested.emit)
 	resume_button.pressed.connect(resume_requested.emit)
 	continue_button.pressed.connect(continue_requested.emit)
@@ -87,74 +69,27 @@ func _ready() -> void:
 		_scales[scale_name] = rating_slider
 		rating_slider.value_changed.connect(_update_scale_label.bind(scale_name))
 		_update_scale_label(rating_slider.value, scale_name)
-	home_tools = HBoxContainer.new()
-	home_tools.alignment = BoxContainer.ALIGNMENT_CENTER
-	home_tools.add_theme_constant_override("separation", 12)
-	$Panel/Margin/VBox.add_child(home_tools)
-	var inspect_button := home_buttons.get_node("Inspect") as Button
-	inspect_button.reparent(home_tools)
-	inspect_button.text = "Review saved attempts"
-	var setup_button := Button.new()
-	setup_button.text = "Session setup"
-	home_tools.add_child(setup_button)
-	setup_button.pressed.connect(show_session_options)
-	home_buttons.get_node("Mode").queue_free()
-	session_options = VBoxContainer.new()
-	session_options.add_theme_constant_override("separation", 14)
-	$Panel/Margin/VBox.add_child(session_options)
-	var participant_row := HBoxContainer.new()
-	participant_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	participant_row.add_theme_constant_override("separation", 16)
-	session_options.add_child(participant_row)
-	for child_name: String in ["PreviousParticipant", "NextParticipant"]:
-		var button := home_buttons.get_node(child_name) as Button
-		button.reparent(participant_row)
-		button.text = "Previous participant" if child_name == "PreviousParticipant" else "Next participant"
-	var mode_grid := GridContainer.new()
-	mode_grid.columns = 2
-	mode_grid.add_theme_constant_override("h_separation", 12)
-	mode_grid.add_theme_constant_override("v_separation", 12)
-	session_options.add_child(mode_grid)
-	var names := ["Smoke · Equipment check", "Pilot · Short study", "Full · Complete study", "Practice only · Learn controls"]
-	var group := ButtonGroup.new()
-	for index: int in names.size():
-		var button := Button.new()
-		button.text = names[index]
-		button.toggle_mode = true
-		button.button_group = group
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(mode_selected.emit.bind(index))
-		mode_grid.add_child(button)
-		_mode_buttons.append(button)
-	var back := Button.new()
-	back.text = "Done · Back to welcome"
-	back.pressed.connect(home_requested.emit)
-	session_options.add_child(back)
-	session_options.hide()
+	_mode_buttons.assign([
+		$Panel/Margin/VBox/SessionOptions/Modes/Smoke,
+		$Panel/Margin/VBox/SessionOptions/Modes/Pilot,
+		$Panel/Margin/VBox/SessionOptions/Modes/Full,
+		$Panel/Margin/VBox/SessionOptions/Modes/Practice,
+	])
 
-	menu_buttons = HBoxContainer.new()
-	menu_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	$Panel/Margin/VBox.add_child(menu_buttons)
-	for caption: String in ["Continue", "Controls"]:
-		var button := Button.new()
-		button.text = caption
-		menu_buttons.add_child(button)
-		if caption == "Continue":
-			button.pressed.connect(menu_resume_requested.emit)
-		else:
-			button.pressed.connect(_toggle_controls)
-	menu_buttons.hide()
-	guide_tabs = HBoxContainer.new()
-	guide_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	$Panel/Margin/VBox.add_child(guide_tabs)
-	$Panel/Margin/VBox.move_child(guide_tabs, control_illustration.get_index())
-	for index: int in 3:
-		var tab := Button.new()
-		tab.text = ["Touch", "Hands", "Left joystick"][index]
-		tab.pressed.connect(func(): control_illustration.mode = index)
-		guide_tabs.add_child(tab)
-	guide_tabs.hide()
+func _on_rehearsal_selected() -> void:
+	rehearsal_target.text = "Selected! Try again"
 
+func _on_home_requested() -> void:
+	home_requested.emit()
+
+func _on_menu_resume_requested() -> void:
+	menu_resume_requested.emit()
+
+func _on_guide_selected(index: int) -> void:
+	control_illustration.mode = index
+
+func _on_mode_selected(index: int) -> void:
+	mode_selected.emit(index)
 
 func _toggle_controls() -> void:
 	control_illustration.visible = not control_illustration.visible

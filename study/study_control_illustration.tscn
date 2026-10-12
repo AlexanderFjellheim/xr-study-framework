@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://study/study_control_illustration.gd" id="script"]
+[ext_resource type="Theme" path="res://study/study_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://study/assets/quest_touch_plus.png" id="art"]
+[ext_resource type="PackedScene" path="res://study/control_guide_card.tscn" id="card"]
+[ext_resource type="Texture2D" path="res://study/assets/finger_joystick.svg" id="joystick"]
+
+[node name="ControlGuide" type="VBoxContainer"]
+custom_minimum_size = Vector2(0, 200)
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Controllers" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Art" type="TextureRect" parent="Controllers"]
+layout_mode = 2
+custom_minimum_size = Vector2(300, 189)
+texture = ExtResource("art")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Actions" type="VBoxContainer" parent="Controllers"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="MoveLabel" type="Label" parent="Controllers/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Left stick: move / sidestep"
+
+[node name="TurnLabel" type="Label" parent="Controllers/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Right stick: turn"
+
+[node name="SelectLabel" type="Label" parent="Controllers/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Trigger or X / A: select / drag"
+
+[node name="GrabLabel" type="Label" parent="Controllers/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Side grip: pick up / release"
+
+[node name="MenuLabel" type="Label" parent="Controllers/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Left ≡ button: pause / controls"
+
+[node name="Hands" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Cards" type="HBoxContainer" parent="Hands"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Left" parent="Hands/Cards" instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Heading" parent="Hands/Cards/Left/Margin/Content" index="0"]
+text = "LEFT HAND"
+
+[node name="Right" parent="Hands/Cards" instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Heading" parent="Hands/Cards/Right/Margin/Content" index="0"]
+text = "RIGHT HAND"
+
+[node name="Action1" parent="Hands/Cards/Right/Margin/Content/Body/Actions" index="0"]
+text = "Swipe ← →: turn"
+
+[node name="Action2" parent="Hands/Cards/Right/Margin/Content/Body/Actions" index="1"]
+text = "Pinch: right select / drag"
+
+[node name="Action3" parent="Hands/Cards/Right/Margin/Content/Body/Actions" index="2"]
+text = "Thumb tap: stop gesture"
+
+[node name="Action4" parent="Hands/Cards/Right/Margin/Content/Body/Actions" index="3"]
+text = "Grasp: pick up / release"
+
+[node name="MenuHint" type="Label" parent="Hands"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.47, 0.84, 0.94, 1)
+text = "Pause: face your left palm toward you and hold a pinch."
+
+[node name="Joystick" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Cards" type="HBoxContainer" parent="Joystick"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Left" parent="Joystick/Cards" instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Heading" parent="Joystick/Cards/Left/Margin/Content" index="0"]
+text = "LEFT JOYSTICK"
+
+[node name="Icon" parent="Joystick/Cards/Left/Margin/Content/Body" index="0"]
+texture = ExtResource("joystick")
+
+[node name="Action1" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="0"]
+text = "Stick: move / sidestep"
+
+[node name="Action2" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="1"]
+text = "Button 0: left select / drag"
+
+[node name="Action3" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="2"]
+text = "Left swipes: disabled"
+
+[node name="Action4" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="3"]
+text = "Grasp: pick up / release"
+
+[node name="Right" parent="Joystick/Cards" instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Heading" parent="Joystick/Cards/Right/Margin/Content" index="0"]
+text = "RIGHT HAND"
+
+[node name="Action1" parent="Joystick/Cards/Right/Margin/Content/Body/Actions" index="0"]
+text = "Swipe ← →: turn"
+
+[node name="Action2" parent="Joystick/Cards/Right/Margin/Content/Body/Actions" index="1"]
+text = "Pinch: right select / drag"
+
+[node name="Action3" parent="Joystick/Cards/Right/Margin/Content/Body/Actions" index="2"]
+text = "Thumb tap: stop gesture"
+
+[node name="Action4" parent="Joystick/Cards/Right/Margin/Content/Body/Actions" index="3"]
+text = "Grasp: pick up / release"
+
+[node name="MenuHint" type="Label" parent="Joystick"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.47, 0.84, 0.94, 1)
+text = "Pause: face your left palm toward you and hold a pinch."
+
+[editable path="Hands/Cards/Left"]
+[editable path="Hands/Cards/Right"]
+[editable path="Joystick/Cards/Left"]
+[editable path="Joystick/Cards/Right"]

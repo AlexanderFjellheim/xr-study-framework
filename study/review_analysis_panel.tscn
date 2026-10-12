@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://b0ufqoq1p1tst"]
+
+[ext_resource type="Theme" path="res://study/review_dialog_theme.tres" id="dialog_theme"]
+[ext_resource type="Script" uid="uid://tnx7uw0slbft" path="res://study/review_plot.gd" id="plot"]
+[ext_resource type="Script" uid="uid://bbgbou5xfifs2" path="res://study/review_analysis_panel.gd" id="script"]
+[ext_resource type="Theme" uid="uid://eod10tb2ww25" path="res://study/study_theme.tres" id="theme"]
+
+[node name="ReviewAnalysisPanel" type="VBoxContainer" unique_id=1420886873]
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Toolbar" type="VBoxContainer" parent="." unique_id=620934439]
+layout_mode = 2
+
+[node name="ChartSelector" type="OptionButton" parent="Toolbar" unique_id=1376489386]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewOptionButton"
+
+[node name="Compare" type="CheckButton" parent="Toolbar" unique_id=1823361166]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewCheckButton"
+text = "Compare attempts"
+alignment = 2
+
+[node name="IncludeExcluded" type="CheckButton" parent="Toolbar" unique_id=1504917758]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ReviewCheckButton"
+text = "Plot excluded attempts with metrics"
+alignment = 2
+
+[node name="Summary" type="Label" parent="." unique_id=482576158]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+autowrap_mode = 2
+
+[node name="ComparisonSplit" type="VSplitContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = -20
+
+[node name="ComparisonSection" type="VBoxContainer" parent="ComparisonSplit"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ComparisonRows" type="Tree" parent="ComparisonSplit/ComparisonSection" unique_id=2060476254]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 90)
+size_flags_vertical = 3
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/title_button_font_size = 16
+columns = 2
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="ComparisonDetail" type="Label" parent="ComparisonSplit/ComparisonSection" unique_id=575097668]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+autowrap_mode = 2
+
+[node name="Plot" type="Control" parent="ComparisonSplit" unique_id=1378375839]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 220)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_default_cursor_shape = 2
+script = ExtResource("plot")
+
+[node name="Note" type="Label" parent="." unique_id=1928909940]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+theme_override_font_sizes/font_size = 14
+text = "Select an attempt to view recorded metrics."
+autowrap_mode = 2
+
+[node name="Export" type="Button" parent="." unique_id=1686086942]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Export plotted values as CSV…"
+
+[node name="ExportDialog" type="FileDialog" parent="." unique_id=1361038524]
+unique_name_in_owner = true
+theme = ExtResource("dialog_theme")
+display_mode = 1
+access = 2
+filters = PackedStringArray("*.csv ; Plot values")
+
+[connection signal="item_selected" from="Toolbar/ChartSelector" to="." method="_on_chart_selected"]
+[connection signal="toggled" from="Toolbar/Compare" to="." method="_on_comparison_toggled"]
+[connection signal="toggled" from="Toolbar/IncludeExcluded" to="." method="_on_comparison_toggled"]
+[connection signal="item_activated" from="ComparisonSplit/ComparisonSection/ComparisonRows" to="." method="_on_comparison_activated"]
+[connection signal="item_selected" from="ComparisonSplit/ComparisonSection/ComparisonRows" to="." method="_on_comparison_selected"]
+[connection signal="point_selected" from="ComparisonSplit/Plot" to="." method="_on_point_selected"]
+[connection signal="pressed" from="Export" to="." method="_on_export_pressed"]
+[connection signal="file_selected" from="ExportDialog" to="." method="export_csv"]

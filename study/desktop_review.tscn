@@ -1,12 +1,272 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://baeye023tndlu"]
 
-[ext_resource type="Script" path="res://study/desktop_review.gd" id="1"]
+[ext_resource type="PackedScene" path="res://study/review_analysis_panel.tscn" id="analysis"]
+[ext_resource type="Script" uid="uid://6g5lxv3foi7q" path="res://study/desktop_review.gd" id="script"]
+[ext_resource type="Theme" path="res://study/study_theme.tres" id="theme"]
+[ext_resource type="Script" uid="uid://b8vutavd3qryx" path="res://study/review_timeline.gd" id="timeline"]
 
-[node name="DesktopReview" type="Control"]
+[ext_resource type="Theme" path="res://study/review_dialog_theme.tres" id="dialog_theme"]
+
+[node name="DesktopReview" type="Control" unique_id=1705010114]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1")
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1336611695]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.067, 0.098, 0.137, 1)
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=672488150]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Columns" type="HSplitContainer" parent="Margin" unique_id=41204765]
+layout_mode = 2
+
+[node name="Sidebar" type="VBoxContainer" parent="Margin/Columns" unique_id=101176372]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/Columns/Sidebar" unique_id=90643603]
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+theme_override_font_sizes/font_size = 22
+text = "Saved attempts • read-only"
+tooltip_text = "Grouped by participant, input mode and task; newest first within each group. Muted amber: invalid. Gray: partial. Complete does not imply analysis eligibility."
+
+[node name="LibraryActions" type="HBoxContainer" parent="Margin/Columns/Sidebar" unique_id=1753092181]
+layout_mode = 2
+
+[node name="SyncQuest" type="Button" parent="Margin/Columns/Sidebar/LibraryActions" unique_id=1048589640]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Sync Quest"
+
+[node name="Refresh" type="Button" parent="Margin/Columns/Sidebar/LibraryActions" unique_id=425659775]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Refresh"
+
+[node name="OpenLibrary" type="Button" parent="Margin/Columns/Sidebar/LibraryActions" unique_id=1334499589]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Open library"
+
+[node name="Filter" type="LineEdit" parent="Margin/Columns/Sidebar" unique_id=629887468]
+layout_mode = 2
+theme_type_variation = &"ReviewLineEdit"
+placeholder_text = "Filter participant, condition, task, status…"
+
+[node name="ArchivedAttempts" type="CheckButton" parent="Margin/Columns/Sidebar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewCheckButton"
+text = "Archived attempts"
+alignment = 2
+tooltip_text = "Show recoverably hidden attempts instead of the active library."
+
+[node name="Attempts" type="ItemList" parent="Margin/Columns/Sidebar" unique_id=630315139]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"ReviewItemList"
+theme_override_font_sizes/font_size = 15
+
+[node name="Detail" type="Label" parent="Margin/Columns/Sidebar" unique_id=1474948880]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 105)
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+autowrap_mode = 2
+
+[node name="OpenAttemptFolder" type="Button" parent="Margin/Columns/Sidebar" unique_id=1085587649]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Open selected attempt folder"
+
+[node name="ArchiveAttempt" type="Button" parent="Margin/Columns/Sidebar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Archive selected attempt…"
+disabled = true
+
+[node name="Workspace" type="VBoxContainer" parent="Margin/Columns" unique_id=901908898]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LayoutActions" type="HBoxContainer" parent="Margin/Columns/Workspace" unique_id=969558761]
+layout_mode = 2
+
+[node name="Tabs" type="TabBar" parent="Margin/Columns/Workspace/LayoutActions" unique_id=2003400518]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewTabBar"
+current_tab = 0
+clip_tabs = false
+tab_count = 2
+tab_0/title = "Replay"
+tab_0/tooltip = "Inspect recorded movement and events"
+tab_1/title = "Plots & metrics"
+tab_1/tooltip = "Visualize this attempt or compare matched attempts"
+
+[node name="LayoutSpacer" type="Control" parent="Margin/Columns/Workspace/LayoutActions" unique_id=662446395]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="SideBySide" type="CheckButton" parent="Margin/Columns/Workspace/LayoutActions" unique_id=2085204299]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewCheckButton"
+text = "Side by side"
+
+[node name="SplitView" type="HSplitContainer" parent="Margin/Columns/Workspace" unique_id=74043671]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Replay" type="VBoxContainer" parent="Margin/Columns/Workspace/SplitView" unique_id=609043618]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Render" type="SubViewportContainer" parent="Margin/Columns/Workspace/SplitView/Replay" unique_id=788190861]
+layout_mode = 2
+size_flags_vertical = 3
+stretch = true
+
+[node name="ReplayViewport" type="SubViewport" parent="Margin/Columns/Workspace/SplitView/Replay/Render" unique_id=435681847]
+unique_name_in_owner = true
+handle_input_locally = false
+size = Vector2i(786, 335)
+render_target_update_mode = 4
+
+[node name="ReviewCamera" type="Camera3D" parent="Margin/Columns/Workspace/SplitView/Replay/Render/ReplayViewport" unique_id=1116674358]
+unique_name_in_owner = true
+current = true
+
+[node name="Events" type="ItemList" parent="Margin/Columns/Workspace/SplitView/Replay" unique_id=850356462]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+theme_type_variation = &"ReviewItemList"
+
+[node name="Analysis" parent="Margin/Columns/Workspace/SplitView" unique_id=1078406279 instance=ExtResource("analysis")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Playback" type="HBoxContainer" parent="Margin/Columns/Workspace" unique_id=922034020]
+layout_mode = 2
+
+[node name="Beginning" type="Button" parent="Margin/Columns/Workspace/Playback" unique_id=195893939]
+layout_mode = 2
+tooltip_text = "Return to the first initialized task sample and show the complete plots"
+theme_type_variation = &"ReviewButton"
+text = "Beginning"
+
+[node name="PlayPause" type="Button" parent="Margin/Columns/Workspace/Playback" unique_id=1644830898]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Play / Pause"
+
+[node name="PreviousEvent" type="Button" parent="Margin/Columns/Workspace/Playback" unique_id=527014464]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Previous event"
+
+[node name="NextEvent" type="Button" parent="Margin/Columns/Workspace/Playback" unique_id=411686448]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Next event"
+
+[node name="End" type="Button" parent="Margin/Columns/Workspace/Playback" unique_id=1168996910]
+layout_mode = 2
+tooltip_text = "Seek to the final recorded sample"
+theme_type_variation = &"ReviewButton"
+text = "End"
+
+[node name="ResetCamera" type="Button" parent="Margin/Columns/Workspace/Playback" unique_id=1256955806]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Reset camera"
+
+[node name="Speed" type="OptionButton" parent="Margin/Columns/Workspace/Playback" unique_id=197667926]
+layout_mode = 2
+theme_type_variation = &"ReviewOptionButton"
+selected = 2
+item_count = 4
+popup/item_0/text = "0.25×"
+popup/item_0/id = 0
+popup/item_1/text = "0.5×"
+popup/item_1/id = 1
+popup/item_2/text = "1×"
+popup/item_2/id = 2
+popup/item_3/text = "2×"
+popup/item_3/id = 3
+
+[node name="Timeline" type="HSlider" parent="Margin/Columns/Workspace" unique_id=369788306]
+unique_name_in_owner = true
+layout_mode = 2
+step = 0.001
+script = ExtResource("timeline")
+
+[node name="Status" type="Label" parent="Margin/Columns/Workspace" unique_id=1014641445]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+text = "Right-drag to orbit • wheel to zoom • select an attempt to inspect"
+
+[node name="ArchiveDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Archive attempt"
+dialog_autowrap = true
+ok_button_text = "Archive attempt"
+theme = ExtResource("dialog_theme")
+
+[connection signal="pressed" from="Margin/Columns/Sidebar/LibraryActions/SyncQuest" to="." method="sync_quest"]
+[connection signal="pressed" from="Margin/Columns/Sidebar/LibraryActions/Refresh" to="." method="refresh"]
+[connection signal="pressed" from="Margin/Columns/Sidebar/LibraryActions/OpenLibrary" to="." method="_open_library"]
+[connection signal="text_changed" from="Margin/Columns/Sidebar/Filter" to="." method="_filter_attempts"]
+[connection signal="item_selected" from="Margin/Columns/Sidebar/Attempts" to="." method="open_attempt"]
+[connection signal="pressed" from="Margin/Columns/Sidebar/OpenAttemptFolder" to="." method="_open_attempt_folder"]
+[connection signal="tab_changed" from="Margin/Columns/Workspace/LayoutActions/Tabs" to="." method="_on_tab_changed"]
+[connection signal="toggled" from="Margin/Columns/Workspace/LayoutActions/SideBySide" to="." method="_set_split_view"]
+[connection signal="gui_input" from="Margin/Columns/Workspace/SplitView/Replay/Render" to="." method="_camera_input"]
+[connection signal="item_selected" from="Margin/Columns/Workspace/SplitView/Replay/Events" to="." method="_on_event_selected"]
+[connection signal="attempt_requested" from="Margin/Columns/Workspace/SplitView/Analysis" to="." method="_open_path"]
+[connection signal="seek_requested" from="Margin/Columns/Workspace/SplitView/Analysis" to="." method="_seek_review"]
+[connection signal="pressed" from="Margin/Columns/Workspace/Playback/Beginning" to="." method="_go_to_beginning"]
+[connection signal="pressed" from="Margin/Columns/Workspace/Playback/PlayPause" to="." method="_toggle_playback"]
+[connection signal="pressed" from="Margin/Columns/Workspace/Playback/PreviousEvent" to="." method="_step_event" binds= [-1]]
+[connection signal="pressed" from="Margin/Columns/Workspace/Playback/NextEvent" to="." method="_step_event" binds= [1]]
+[connection signal="pressed" from="Margin/Columns/Workspace/Playback/End" to="." method="_go_to_end"]
+[connection signal="pressed" from="Margin/Columns/Workspace/Playback/ResetCamera" to="." method="_reset_camera"]
+[connection signal="item_selected" from="Margin/Columns/Workspace/Playback/Speed" to="." method="_set_playback_speed"]
+[connection signal="value_changed" from="Margin/Columns/Workspace/Timeline" to="." method="_seek_review"]
+
+[connection signal="toggled" from="Margin/Columns/Sidebar/ArchivedAttempts" to="." method="_on_archived_toggled"]
+[connection signal="pressed" from="Margin/Columns/Sidebar/ArchiveAttempt" to="." method="_on_archive_pressed"]
+[connection signal="confirmed" from="ArchiveDialog" to="." method="_on_archive_confirmed"]
