@@ -124,6 +124,32 @@ func run() -> void:
 	var csv_hash := FileAccess.get_file_as_bytes(csv_path)
 	check(stage._write_questionnaire("controller_only_v1", ratings), "Resume questionnaire succeeds")
 	check(FileAccess.get_file_as_bytes(csv_path) == csv_hash, "Resume must not append duplicate questionnaire")
+	# A setup discontinuity must not become synthetic travel in older recordings.
+	var replay := stage.runtime.replay
+	replay._samples = [{"t_us": 0, "head": Transform3D.IDENTITY}, {"t_us": 1000000, "head": Transform3D(Basis.IDENTITY, Vector3(10, 0, 0))}]
+	replay._task_started_us = 500000.0
+	replay._sample_index = 0
+	replay._world_from_recorded = Transform3D.IDENTITY
+	check(replay.get_task_start_sample_seconds() == 1.0, "Initial task view uses an actual post-setup sample")
+	replay._apply_at_time(750000)
+	check(replay._ghost.head.global_position.x == 0.0, "No interpolation across setup boundary")
+	replay._apply_at_time(1000000)
+	check(replay._ghost.head.global_position.x == 10.0, "Exact post-setup sample is preserved")
+	var capture := StudyRecorder.new()
+	capture.output_root = fixture_root.path_join("capture_order")
+	var capture_head := Node3D.new()
+	root.add_child(capture_head)
+	root.add_child(capture)
+	capture.configure(capture_head, null, null, null)
+	capture.recording_started.connect(func(_path: String): capture_head.position.x = 3.0)
+	check(capture.start_recording(), "Initialization-order fixture starts")
+	capture.stop_recording()
+	var recorded := FileAccess.open(capture.get_session_dir().path_join("samples.bin"), FileAccess.READ)
+	recorded.get_var()
+	var initial: Dictionary = recorded.get_var()
+	check(initial.head.origin.x == 3.0, "First sample captures initialized pose")
+	capture.queue_free()
+	capture_head.queue_free()
 	stage.queue_free()
 	await process_frame
 	print("Inspection regression checks: %s failure(s)" % failures)

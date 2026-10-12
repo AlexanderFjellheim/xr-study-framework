@@ -41,6 +41,7 @@ var _playhead_us := 0.0
 var _sample_index := 0
 var _event_index := 0
 var _sample_header: Dictionary = {}
+var _task_started_us := -1.0
 var pause_at_end := false
 var trackable_root: Node
 var _inspection_anchor_enabled := false
@@ -365,6 +366,9 @@ func _apply_at_time(time_us: float) -> void:
 	var weight := 0.0
 	if b_time > a_time:
 		weight = clampf((time_us - a_time) / (b_time - a_time), 0.0, 1.0)
+	# Initialization is a discontinuity, not recorded object motion.
+	if a_time < _task_started_us and b_time >= _task_started_us:
+		weight = 0.0
 
 	var head := _interpolate_transform(a.get("head", Transform3D.IDENTITY), b.get("head", Transform3D.IDENTITY), weight)
 	var left := _interpolate_transform(a.get("left_hand", Transform3D.IDENTITY), b.get("left_hand", Transform3D.IDENTITY), weight)
@@ -434,6 +438,7 @@ func _load_session(session_dir: String) -> bool:
 	_samples.clear()
 	_events.clear()
 	_sample_header.clear()
+	_task_started_us = -1.0
 
 	var samples_path := session_dir.path_join(StudyRecorder.SAMPLES_FILENAME)
 	var sample_file := FileAccess.open(samples_path, FileAccess.READ)
@@ -469,6 +474,8 @@ func _load_session(session_dir: String) -> bool:
 			if parsed is Dictionary:
 				var event: Dictionary = parsed
 				_events.append(event)
+				if (String(event.get("event_type", "")).ends_with("_task_configured") or event.get("event_type") == "task_started") and _task_started_us < 0.0:
+					_task_started_us = float(event.get("t_us", 0))
 
 	return true
 
@@ -492,3 +499,10 @@ func seek_seconds(seconds: float) -> void:
 	if _playing:
 		_paused = true
 		_seek_time(clampf(seconds * 1_000_000.0, 0.0, _duration_us()))
+
+# Use an observed pose, never extrapolate task setup backwards to time zero.
+func get_task_start_sample_seconds() -> float:
+	for sample: Dictionary in _samples:
+		if float(sample.get("t_us", 0)) >= _task_started_us:
+			return float(sample.get("t_us", 0)) / 1e6
+	return 0.0

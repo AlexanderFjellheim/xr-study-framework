@@ -136,9 +136,9 @@ func start_recording(extra_metadata: Dictionary = {}) -> bool:
 	record_event(&"recording_started", {
 		"session_dir": _session_dir,
 	})
-	_write_sample()
-
+	# Task callbacks initialize object poses before the first captured sample.
 	recording_started.emit(_session_dir)
+	_write_sample()
 	print("Study recording started: %s" % ProjectSettings.globalize_path(_session_dir))
 	return true
 
