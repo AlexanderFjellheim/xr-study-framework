@@ -2,3 +2,6 @@
 .godot/
 /android/
 *.apk
+
+# Python analysis/test caches
+__pycache__/
