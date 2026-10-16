@@ -887,7 +887,7 @@ func _show_questionnaire(condition_id: String) -> void:
 	_set_start_marker_visible(false)
 	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
-	suite_panel.show_questionnaire(condition.display_name, _plan_index, _plan.size())
+	suite_panel.show_questionnaire(condition.display_name, _plan_index, _plan.size(), _participant_id() + ":" + condition_id)
 
 
 func _on_questionnaire_submitted(values: Dictionary) -> void:
@@ -896,6 +896,7 @@ func _on_questionnaire_submitted(values: Dictionary) -> void:
 	if not _write_questionnaire(_active_condition_id, values):
 		suite_panel.details.text = "Could not save the questionnaire. Check study storage and submit again."
 		return
+	suite_panel.reset_questionnaire()
 	_pending_questionnaire_condition = ""
 	_write_suite_state()
 	if _plan_index >= _plan.size():

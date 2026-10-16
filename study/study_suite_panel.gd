@@ -19,6 +19,9 @@ signal inspect_exit_requested
 signal cancel_preparation_requested
 signal questionnaire_submitted(values: Dictionary)
 
+var _questionnaire_condition := ""
+var _answered_scales: Dictionary = {}
+
 @onready var title: Label = %Title
 @onready var status: Label = %Status
 @onready var details: Label = %Details
@@ -67,7 +70,8 @@ func _ready() -> void:
 	for scale_name: String in ["Mental", "Physical", "Temporal", "Performance", "Effort", "Frustration", "Borg"]:
 		var rating_slider := questionnaire.get_node(scale_name) as HSlider
 		_scales[scale_name] = rating_slider
-		rating_slider.value_changed.connect(_update_scale_label.bind(scale_name))
+		rating_slider.value_changed.connect(_on_rating_changed.bind(scale_name))
+		rating_slider.gui_input.connect(_on_rating_input.bind(scale_name))
 		_update_scale_label(rating_slider.value, scale_name)
 	_mode_buttons.assign([
 		$Panel/Margin/VBox/SessionOptions/Modes/Smoke,
@@ -238,13 +242,22 @@ func show_review(trial_label: String, replay_status: String, completed: int, tot
 	questionnaire.visible = false
 
 
-func show_questionnaire(condition_name: String, completed: int, total: int) -> void:
+func show_questionnaire(condition_name: String, completed: int, total: int, response_key := "") -> void:
+	var key := response_key if not response_key.is_empty() else condition_name
+	if _questionnaire_condition != key:
+		_questionnaire_condition = key
+		_answered_scales.clear()
+		for scale_name: String in _scales:
+			var slider: HSlider = _scales[scale_name]
+			slider.set_value_no_signal(3.0 if scale_name == "Borg" else 50.0)
+			_update_scale_label(slider.value, scale_name)
+	_update_questionnaire_submit()
 	_hide_inspection()
 	cancel_preparation_button.visible = true
 	visible = true
 	title.text = "Workload: %s" % condition_name
 	status.text = "Rate the condition you just completed"
-	details.text = "Raw NASA-TLX: 0 = very low/good, 100 = very high/poor. Borg: 0 = nothing, 10 = maximal."
+	details.text = "Answer every scale. Raw NASA-TLX: 0 = low/good, 100 = high/poor. Borg: 0 = nothing, 10 = maximal."
 	_set_progress(completed, total)
 	progress.visible = false
 	home_buttons.visible = false
@@ -336,10 +349,29 @@ func _set_progress(completed: int, total: int) -> void:
 func _update_scale_label(value: float, scale_name: String) -> void:
 	var rating_slider := _scales.get(scale_name) as HSlider
 	if rating_slider:
-		(rating_slider.get_node("Value") as Label).text = "%s: %d" % [scale_name, int(value)]
+		(rating_slider.get_node("Value") as Label).text = "%s: %d" % [scale_name, int(value)] if _answered_scales.has(scale_name) else "%s: unanswered" % scale_name
 
+
+func reset_questionnaire() -> void:
+	_questionnaire_condition = ""
+	_answered_scales.clear()
+
+func _on_rating_changed(value: float, scale_name: String) -> void:
+	_answered_scales[scale_name] = true
+	_update_scale_label(value, scale_name)
+	_update_questionnaire_submit()
+
+func _on_rating_input(event: InputEvent, scale_name: String) -> void:
+	# A click can intentionally confirm the initial value without changing it.
+	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) or event.is_action_pressed("ui_accept"):
+		_on_rating_changed(_scale_value(scale_name), scale_name)
+
+func _update_questionnaire_submit() -> void:
+	(questionnaire.get_node("Submit") as Button).disabled = _answered_scales.size() != _scales.size()
 
 func _submit_questionnaire() -> void:
+	if _answered_scales.size() != _scales.size():
+		return
 	var values := {
 		"mental_demand": _scale_value("Mental"),
 		"physical_demand": _scale_value("Physical"),
