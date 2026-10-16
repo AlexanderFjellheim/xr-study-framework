@@ -116,6 +116,27 @@ def read_session(session: Path) -> dict[str, Any]:
     }
 
 
+def comparison_group(session: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Same matched stratum for desktop comparisons and exported summaries.
+
+    Conditions are deliberately outside this key; summaries add condition_id.
+    Unknown geometry is isolated rather than pooled with other unknown tasks.
+    """
+    m = session["metadata"]
+    ext = m.get('trial_preflight', {}).get('extensions', {})
+    suite = ext.get('StudySuiteStage', {})
+    condition = ext.get('StudyConditionController', {}).get('definition', {})
+    # Match participant, task geometry, version/protocol and input policy, not condition.
+    # Missing task geometry is isolated; metadata warnings remain visible.
+    group = {k: m.get(k) for k in ('participant_id', 'task_id', 'experiment_version', 'framework_version', 'project_revision', 'gxdk_revision')}
+    group.update({k: suite.get(k) for k in ('catalog_version', 'run_mode', 'task_configuration', 'ui_interaction_version', 'introduction_version', 'xr_origin_policy')})
+    group['input_mapping_version'] = condition.get('input_mapping_version')
+    group['source'] = 'Quest' if '/quest/' in str(session['path']) else 'Desktop / other'
+    if not suite.get('task_configuration') or not m.get('participant_id'):
+        group['unmatched_attempt'] = str(session['path'])
+    return json.dumps(group, sort_keys=True, separators=(",", ":")), group
+
+
 def build_trial_row(session: dict[str, Any]) -> dict[str, Any]:
     metadata = session["metadata"]
     summary = session["summary"]
@@ -136,6 +157,9 @@ def build_trial_row(session: dict[str, Any]) -> dict[str, Any]:
         "project_revision": metadata.get("project_revision", ""),
         "gxdk_revision": metadata.get("gxdk_revision", ""),
     }
+    group_id, group = comparison_group(session)
+    row["comparison_group"] = group_id
+    row["comparison_fields"] = json.dumps(group, sort_keys=True)
     flatten("metric", metrics, row)
     configured = [
         event for event in events if str(event.get("event_type", "")).endswith("_task_configured")
@@ -168,7 +192,8 @@ def build_quality_rows(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         warnings: list[str] = []
         completions = event_payload(events, "task_completed")
         stops = event_payload(events, "recording_stopped")
-        is_practice = "practice" in trial.lower()
+        suite = metadata.get("trial_preflight", {}).get("extensions", {}).get("StudySuiteStage", {})
+        is_practice = bool(suite.get("practice", "practice" in trial.lower()))
 
         if not participant or not condition or not trial or not task:
             flags.append("missing_identifier")
@@ -335,21 +360,14 @@ def report(paths):
         ext = m.get('trial_preflight', {}).get('extensions', {})
         suite = ext.get('StudySuiteStage', {})
         condition = ext.get('StudyConditionController', {}).get('definition', {})
-        # Match participant, task geometry, version/protocol and input policy, not condition.
-        # Missing task geometry is isolated; metadata warnings remain visible.
-        group = {k: m.get(k) for k in ('participant_id', 'task_id', 'experiment_version', 'framework_version', 'project_revision', 'gxdk_revision')}
-        group.update({k: suite.get(k) for k in ('catalog_version', 'run_mode', 'task_configuration', 'ui_interaction_version', 'introduction_version', 'xr_origin_policy')})
-        group['input_mapping_version'] = condition.get('input_mapping_version')
-        group['source'] = 'Quest' if '/quest/' in str(session['path']) else 'Desktop / other'
-        if not suite.get('task_configuration') or not m.get('participant_id'):
-            group['unmatched_attempt'] = str(session['path'])
+        group_id, group = comparison_group(session)
         axes = AXES.get(m.get('task_id'))
         x = numeric(row.get('metric.' + axes[0])) if axes else None
         y = numeric(row.get('metric.' + axes[2])) if axes else None
         practice = bool(suite.get('practice', False)) or q['is_practice']
         rows.append(dict(path=str(session['path']), participant=m.get('participant_id', '?'),
                          condition=m.get('condition_id', '?'), task=m.get('task_id', '?'),
-                         group=json.dumps(group, sort_keys=True, separators=(",", ":")),
+                         group=group_id,
                          group_details=group, x=x, y=y,
                          x_label=axes[1] if axes else '', y_label=axes[3] if axes else '',
                          eligible=q['valid_for_primary_analysis'] and not practice,
