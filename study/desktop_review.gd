@@ -2,6 +2,8 @@ extends Control
 
 # Researcher-only entry point. Reuses suite reconstruction and StudyReplay.
 var stage: StudySuiteRunner
+var _stage_environment: Environment
+var _stage_light_visible := true
 var sessions: Array[Dictionary] = []
 var archive := StudyReviewArchive.new()
 @onready var archived_attempts: CheckButton = %ArchivedAttempts
@@ -47,6 +49,8 @@ func _ready() -> void:
 		XRServer.add_tracker(head)
 	stage = preload("res://study/study_suite_stage.tscn").instantiate()
 	viewport.add_child(stage)
+	_stage_environment = stage.get_node("WorldEnvironment").environment
+	_stage_light_visible = stage.get_node("DirectionalLight3D").visible
 	await get_tree().process_frame
 	stage.get_node("LocalPlayer").process_mode = Node.PROCESS_MODE_DISABLED
 	stage.get_node("LocalPlayer").visible = false
@@ -150,6 +154,10 @@ func open_attempt(item: int) -> void:
 	stage._inspection_sessions = sessions
 	stage._inspection_index = int(attempts.get_item_metadata(item))
 	stage._state = StudySuiteRunner.SuiteState.INSPECT_LIST
+	# The arcade supplies its own indoor lighting; do not add the suite sun/sky.
+	var arcade: bool = sessions[stage._inspection_index].metadata.get("task_id") == "ball_target"
+	stage.get_node("DirectionalLight3D").visible = _stage_light_visible and not arcade
+	stage.get_node("WorldEnvironment").environment = null if arcade else _stage_environment
 	stage._open_inspection_session()
 	stage._set_suite_panel_active(false)
 	stage._set_pointer_enabled(false)
@@ -181,6 +189,9 @@ func open_attempt(item: int) -> void:
 	if String(metadata.get("task_id", "")) == "grab_place":
 		focus += Vector3(0, 1, 0)
 		distance = 7.0
+	if String(metadata.get("task_id", "")) == "ball_target":
+		focus = stage._current_task.to_global(Vector3(0, 1.8, -2))
+		distance = 8.0
 	_update_camera()
 
 func _process(_delta: float) -> void:

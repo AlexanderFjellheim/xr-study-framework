@@ -10,6 +10,8 @@ static func list_sessions(output_root: String) -> Array[Dictionary]:
 	var sessions: Array[Dictionary] = []
 	_scan_directory(output_root, sessions)
 	_scan_directory(IMPORT_ROOT, sessions)
+	if output_root != "user://arcade_data":
+		_scan_directory("user://arcade_data", sessions)
 	var seen := {}
 	var unique: Array[Dictionary] = []
 	for session: Dictionary in sessions:

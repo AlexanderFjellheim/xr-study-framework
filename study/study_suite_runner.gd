@@ -12,6 +12,9 @@ const SLIDER_SCENE := preload(
 const GRAB_SCENE := preload(
 	"res://addons/xr_study_framework/scenes/tasks/study_grab_place_task.tscn"
 )
+const ARCADE_COURT := preload("res://study/exercises/arcade_court.tscn")
+const ARCADE_REVIEW := preload("res://study/exercises/arcade_review.gd")
+
 const CONDITIONS := {
 	"controller_only_v1": preload("res://addons/xr_study_framework/resources/conditions/controller_only_v1.tres"),
 	"hand_tracking_only_v1": preload("res://addons/xr_study_framework/resources/conditions/hand_tracking_only_v1.tres"),
@@ -696,6 +699,14 @@ func _open_inspection_session() -> void:
 	var suite_data := extensions.get("StudySuiteStage", {}) as Dictionary
 	var config := suite_data.get("task_configuration", {}) as Dictionary
 	var task_id := String(metadata.get("task_id", ""))
+	var legacy_arcade := false
+	if task_id == "ball_target":
+		var arcade := extensions.get("BallExercise", {}) as Dictionary
+		config = arcade.get("task_configuration", {})
+		legacy_arcade = config.is_empty()
+		if legacy_arcade:
+			config = {"arcade_version": int(arcade.get("arcade_version", 0))}
+		suite_data = {"task_world_transform": arcade.get("task_world_transform", {})}
 	if not _inspection_has_configuration(task_id, config):
 		_inspection_note = "Task configuration is missing; this recording cannot restore the task scene."
 		_show_inspection_list()
@@ -712,7 +723,8 @@ func _open_inspection_session() -> void:
 		_current_task.global_transform = _decode_task_transform(transform_data)
 		_inspection_note = "Shifted to viewer; recorded task placement preserved."
 	else:
-		_place_task(_current_task, task_id)
+		if task_id != "ball_target":
+			_place_task(_current_task, task_id)
 		_inspection_note = "Task placement was not captured; spatial alignment is approximate."
 	if _current_task is StudyUIPanel3D:
 		(_current_task as StudyUIPanel3D).show_for_inspection()
@@ -739,13 +751,21 @@ func _open_inspection_session() -> void:
 			runtime.replay.get_world_from_recorded() * _decode_task_transform(transform_data)
 		)
 	else:
-		_place_legacy_inspection_task(task_id)
+		if task_id != "ball_target":
+			_place_legacy_inspection_task(task_id)
+		else:
+			_current_task.global_transform = runtime.replay.get_world_from_recorded()
+	if task_id == "ball_target":
+		_current_task.configure(runtime.replay)
+		_inspection_note = "Arcade replay only. Walls hidden for inspection. " + ("Legacy recording: current court layout; captured ball/hoop states preserved." if legacy_arcade else "Recorded layout restored; current meshes and lighting.")
 	runtime.replay.seek_normalized(0.0)
 	_update_inspection_view()
 
 
 func _inspection_has_configuration(task_id: String, config: Dictionary) -> bool:
 	match task_id:
+		"ball_target":
+			return int(config.get("arcade_version", 0)) == 1
 		"pointing":
 			return config.has_all(["ring_diameter_px", "target_width_px", "measured_selection_count"])
 		"slider":
@@ -921,7 +941,14 @@ func _create_task(entry: Dictionary) -> Node3D:
 	var task_id := String(entry["task_id"])
 	var config := entry["configuration"] as Dictionary
 	var instance: Node3D
-	if task_id == "pointing":
+	if task_id == "ball_target":
+		instance = ARCADE_COURT.instantiate()
+		instance.set_script(ARCADE_REVIEW)
+		for path: String in config.get("layout", {}):
+			var node := instance.get_node_or_null(NodePath(path)) as Node3D
+			if node:
+				node.transform = _decode_task_transform(config.layout[path])
+	elif task_id == "pointing":
 		instance = POINTING_SCENE.instantiate()
 		var pointing_task := instance.get_node("Viewport/Task") as StudyPointingTask
 		pointing_task.ring_diameter_px = float(config["ring_diameter_px"])

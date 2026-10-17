@@ -5,6 +5,7 @@ signal attempt_requested(path: String)
 var charts: Array[Dictionary] = []
 var reports: Array = []
 var session_path := ""
+var replay_only := false
 @onready var selector: OptionButton = %ChartSelector
 @onready var summary: Label = %Summary
 @onready var plot: Control = %Plot
@@ -32,6 +33,10 @@ func _on_export_pressed() -> void:
 	export_dialog.popup_centered_ratio(0.7)
 
 func show_attempt(task: String, recorded: Array, path: String) -> void:
+	replay_only = task == "ball_target"
+	compare.disabled = replay_only
+	if replay_only:
+		compare.button_pressed = false
 	session_path = ProjectSettings.globalize_path(path)
 	charts = StudyReviewMetrics.build(task, recorded)
 	selector.clear()
@@ -41,6 +46,15 @@ func show_attempt(task: String, recorded: Array, path: String) -> void:
 
 func update_view() -> void:
 	if not is_instance_valid(plot):
+		return
+	if replay_only:
+		selector.disabled = true
+		include_excluded.visible = false
+		comparison_section.visible = false
+		plot.chart = {}
+		plot.queue_redraw()
+		summary.text = "Arcade: replay and event inspection only."
+		note.text = "No task-specific plots or comparison metrics are configured for this mini-game."
 		return
 	include_excluded.visible = compare.button_pressed
 	selector.disabled = compare.button_pressed

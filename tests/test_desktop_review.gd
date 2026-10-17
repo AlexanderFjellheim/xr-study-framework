@@ -32,11 +32,15 @@ func run() -> void:
 	var count: int = review.attempts.item_count
 	for index: int in count:
 		review.open_attempt(index)
+		var arcade: bool = review.sessions[review.stage._inspection_index].metadata.get("task_id") == "ball_target"
+		assert(review.stage.get_node("DirectionalLight3D").visible == (review._stage_light_visible and not arcade))
+		assert((review.stage.get_node("WorldEnvironment").environment == null) == arcade)
 		if not review.stage.runtime.is_replaying():
 			failures += 1
 			continue
 		if review.analysis_panel.charts.is_empty():
-			failures += 1
+			if not review.analysis_panel.replay_only:
+				failures += 1
 		else:
 			var panel = review.analysis_panel
 			for chart: Dictionary in panel.charts:
