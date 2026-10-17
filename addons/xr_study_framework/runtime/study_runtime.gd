@@ -1,7 +1,7 @@
 class_name StudyRuntime
 extends Node
 
-const FRAMEWORK_VERSION := "0.12.0"
+const FRAMEWORK_VERSION := "0.13.0"
 
 signal trial_started(session_dir: String)
 signal trial_stopped(session_dir: String)
@@ -64,7 +64,7 @@ func _ready() -> void:
 	if auto_start:
 		start_trial.call_deferred()
 	else:
-		status_changed.emit("Ready — F9 start, F10 stop, F11 replay")
+		status_changed.emit("Ready — Ctrl+Shift+R record, Ctrl+Shift+S stop, Ctrl+Shift+P replay")
 
 
 func start_trial() -> bool:
@@ -232,14 +232,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 
+	# F9/F10 belong to Godot's embedded Game view (suspend/frame advance).
+	# Do not share those shortcuts: XR can keep rendering while physics is suspended.
+	if not key_event.ctrl_pressed or not key_event.shift_pressed or key_event.alt_pressed or key_event.meta_pressed:
+		return
+
 	match key_event.keycode:
-		KEY_F9:
+		KEY_R:
 			start_trial()
-		KEY_F10:
+		KEY_S:
 			stop_trial()
-		KEY_F11:
+		KEY_P:
 			replay_latest()
-		KEY_F12:
+		KEY_SPACE:
 			toggle_replay_pause()
 
 

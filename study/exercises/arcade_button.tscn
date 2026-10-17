@@ -1,0 +1,47 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://study/exercises/arcade_button.gd" id="1"]
+[sub_resource type="StandardMaterial3D" id="Green"]
+albedo_color = Color(0.1, 0.9, 0.25, 1)
+emission_enabled = true
+emission = Color(0.04, 0.25, 0.06, 1)
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.07, 0.08, 0.1, 1)
+[sub_resource type="CylinderMesh" id="CapMesh"]
+top_radius = 0.105
+bottom_radius = 0.105
+height = 0.055
+material = SubResource("Green")
+[sub_resource type="CylinderMesh" id="BaseMesh"]
+top_radius = 0.13
+bottom_radius = 0.13
+height = 0.05
+material = SubResource("Dark")
+[sub_resource type="CylinderShape3D" id="BaseShape"]
+radius = 0.13
+height = 0.05
+[sub_resource type="CylinderShape3D" id="TouchShape"]
+radius = 0.105
+height = 0.035
+[node name="StartButton" type="Node3D"]
+script = ExtResource("1")
+[node name="Base" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.04, 0)
+[node name="Mesh" type="MeshInstance3D" parent="Base"]
+mesh = SubResource("BaseMesh")
+[node name="Collision" type="CollisionShape3D" parent="Base"]
+shape = SubResource("BaseShape")
+[node name="Cap" type="MeshInstance3D" parent="."]
+mesh = SubResource("CapMesh")
+[node name="PressArea" type="Area3D" parent="."]
+position = Vector3(0, 0.035, 0)
+collision_layer = 0
+collision_mask = 1048575
+[node name="Collision" type="CollisionShape3D" parent="PressArea"]
+shape = SubResource("TouchShape")
+[node name="Label" type="Label3D" parent="."]
+position = Vector3(0, 0.18, 0)
+pixel_size = 0.0015
+font_size = 28
+text = "START"
+[connection signal="body_entered" from="PressArea" to="." method="_on_body_entered"]
+[connection signal="body_exited" from="PressArea" to="." method="_on_body_exited"]

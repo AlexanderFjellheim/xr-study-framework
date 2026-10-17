@@ -1,9 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://t2o2gwywlras"]
 
-[ext_resource type="PackedScene" path="res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn" id="1"]
-[ext_resource type="Script" path="res://study/study_bootstrap.gd" id="2"]
+[ext_resource type="PackedScene" uid="uid://xrt20000006" path="res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn" id="1"]
+[ext_resource type="Script" uid="uid://bvdwdynhpndqy" path="res://study/study_bootstrap.gd" id="2"]
 
-[node name="StudyBootstrap" instance=ExtResource("1")]
+[node name="StudyBootstrap" unique_id=2070726712 instance=ExtResource("1")]
 script = ExtResource("2")
 main_scene = "res://study/study_suite_stage.tscn"
-prompt_for_continue = false

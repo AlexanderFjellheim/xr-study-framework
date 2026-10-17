@@ -1,0 +1,238 @@
+[gd_scene format=3 uid="uid://cmdidnrfwxtd"]
+
+[ext_resource type="Script" uid="uid://gne4p7t2oflm" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_oixj4"]
+[ext_resource type="PackedScene" uid="uid://b4qk20w4p00fj" path="res://study/exercises/hoop.tscn" id="5_hoop"]
+[ext_resource type="PackedScene" path="res://study/exercises/arcade_button.tscn" id="6_button"]
+[ext_resource type="Shader" uid="uid://cwtlnt4hsole7" path="res://study/exercises/basketball.gdshader" id="7_ball"]
+[ext_resource type="PackedScene" uid="uid://8pph1c4i3oow" path="res://study/exercises/court/enclosure.tscn" id="8_enclosure"]
+[ext_resource type="ArrayMesh" path="res://study/exercises/court/floor.res" id="9_floor"]
+[ext_resource type="Shader" uid="uid://d0raeeivjgojn" path="res://study/exercises/court/floor.gdshader" id="10_floor_shader"]
+[ext_resource type="Script" uid="uid://crviekia0ae3v" path="res://study/exercises/basketball.gd" id="11_ball_physics"]
+[ext_resource type="AudioStream" uid="uid://ei75ms6cq8ur" path="res://study/exercises/basketball_bounce.wav" id="12_bounce"]
+[ext_resource type="Script" path="res://study/exercises/sphere_grab_point.gd" id="13_grab"]
+[ext_resource type="Resource" path="res://study/exercises/basketball_grip.tres" id="14_pose"]
+[ext_resource type="Script" uid="uid://xrt2pc3rnpd" path="res://addons/godot-xr-development-kit/components/snapping/gxdk_snap_point.gd" id="15_snap_point"]
+[ext_resource type="Script" uid="uid://xrt2gfbq77m" path="res://addons/godot-xr-development-kit/components/snapping/gxdk_snap_zone.gd" id="16_snap_zone"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_auads"]
+
+[sub_resource type="Sky" id="Sky_ltbbx"]
+sky_material = SubResource("ProceduralSkyMaterial_auads")
+
+[sub_resource type="Environment" id="Environment_auads"]
+background_mode = 2
+sky = SubResource("Sky_ltbbx")
+
+[sub_resource type="ShaderMaterial" id="FloorMaterial"]
+render_priority = 0
+shader = ExtResource("10_floor_shader")
+shader_parameter/wood_color = Color(0.54, 0.3, 0.13, 1)
+shader_parameter/paint_color = Color(0.06, 0.23, 0.3, 1)
+shader_parameter/line_color = Color(0.93, 0.88, 0.7, 1)
+shader_parameter/line_width = 0.045
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_ltbbx"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_5hio4"]
+size = Vector3(1.2, 0.9, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eefjv"]
+size = Vector3(1.2, 0.9, 0.6)
+
+[sub_resource type="PhysicsMaterial" id="Bounce"]
+rough = true
+bounce = 0.85
+
+[sub_resource type="ShaderMaterial" id="BasketballMaterial"]
+render_priority = 0
+shader = ExtResource("7_ball")
+
+[sub_resource type="SphereMesh" id="SphereMesh_lgns8"]
+radius = 0.17
+height = 0.34
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_eqywb"]
+radius = 0.17
+
+[sub_resource type="StandardMaterial3D" id="DisplayMaterial"]
+albedo_color = Color(0.015, 0.025, 0.05, 1)
+
+[sub_resource type="BoxMesh" id="DisplayMesh"]
+material = SubResource("DisplayMaterial")
+size = Vector3(3.8, 1.1, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="GroundMaterial"]
+albedo_color = Color(0.16, 0.23, 0.19, 1)
+
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+material = SubResource("GroundMaterial")
+size = Vector2(200, 200)
+
+[sub_resource type="Gradient" id="ConfettiColors"]
+offsets = PackedFloat32Array(0, 0.33, 0.66, 1)
+colors = PackedColorArray(1, 0.25, 0.1, 1, 0.1, 0.8, 1, 1, 1, 0.8, 0.05, 1, 0.6, 0.2, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="ConfettiTexture"]
+gradient = SubResource("ConfettiColors")
+
+[sub_resource type="ParticleProcessMaterial" id="ConfettiProcess"]
+direction = Vector3(0, 1, 0)
+spread = 65.0
+initial_velocity_min = 2.0
+initial_velocity_max = 4.0
+angular_velocity_min = -300.0
+angular_velocity_max = 300.0
+gravity = Vector3(0, -3, 0)
+scale_min = 0.7
+scale_max = 1.3
+color_initial_ramp = SubResource("ConfettiTexture")
+
+[sub_resource type="StandardMaterial3D" id="ConfettiMaterial"]
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="QuadMesh" id="ConfettiMesh"]
+material = SubResource("ConfettiMaterial")
+size = Vector2(0.045, 0.025)
+
+[node name="ArcadeCourt" type="Node3D" unique_id=2065060210]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=79871195]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1099309157]
+environment = SubResource("Environment_auads")
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=806917638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -2)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1218614515]
+material_override = SubResource("FloorMaterial")
+mesh = ExtResource("9_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1294015288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("WorldBoundaryShape3D_ltbbx")
+
+[node name="Pedestal" type="StaticBody3D" parent="." unique_id=715773265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -1)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Pedestal" unique_id=572729588]
+mesh = SubResource("BoxMesh_5hio4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pedestal" unique_id=323860053]
+shape = SubResource("BoxShape3D_eefjv")
+
+[node name="StartButton" parent="Pedestal" unique_id=966032594 instance=ExtResource("6_button")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.52, 0.1)
+
+[node name="Ball" type="RigidBody3D" parent="." unique_id=1447049061 groups=["arcade_basketball"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, -1)
+mass = 0.62
+physics_material_override = SubResource("Bounce")
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 8
+linear_damp = 0.02
+angular_damp = 0.4
+script = ExtResource("11_ball_physics")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ball" unique_id=756429124]
+material_override = SubResource("BasketballMaterial")
+mesh = SubResource("SphereMesh_lgns8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ball" unique_id=1983552114]
+shape = SubResource("SphereShape3D_eqywb")
+
+[node name="LeftGrabPoint" type="Node3D" parent="Ball" unique_id=1486849343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.195, -0.015, 0.015)
+script = ExtResource("13_grab")
+right_hand = false
+finger_poses = ExtResource("14_pose")
+show_hand = true
+
+[node name="RightGrabPoint" type="Node3D" parent="Ball" unique_id=1547222477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.195, -0.015, 0.015)
+script = ExtResource("13_grab")
+left_hand = false
+finger_poses = ExtResource("14_pose")
+show_hand = true
+
+[node name="SnapPoint" type="Node3D" parent="Ball" unique_id=1385411441]
+script = ExtResource("15_snap_point")
+
+[node name="ImpactAudio" type="AudioStreamPlayer3D" parent="Ball" unique_id=558849113]
+stream = ExtResource("12_bounce")
+max_distance = 20.0
+
+[node name="StudyTrackable" type="Node" parent="Ball" unique_id=334384172]
+script = ExtResource("2_oixj4")
+study_id = &"exercise_ball"
+recorded_properties = PackedStringArray("visible")
+
+[node name="Hoop" parent="." unique_id=1524148609 node_paths=PackedStringArray("ball") instance=ExtResource("5_hoop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, -5)
+ball = NodePath("../Ball")
+
+[node name="StudyTrackable" type="Node" parent="Hoop" unique_id=1898499196]
+script = ExtResource("2_oixj4")
+study_id = &"exercise_target"
+record_velocity = false
+recorded_properties = PackedStringArray("score", "time_remaining")
+
+[node name="BallSpawn" type="Marker3D" parent="." unique_id=1459913716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, -1)
+
+[node name="BallSnapZone" type="Node3D" parent="BallSpawn" unique_id=1928698187]
+script = ExtResource("16_snap_zone")
+enabled = false
+radius = 0.12
+require_group = "arcade_basketball"
+
+[node name="Scoreboard" type="Node3D" parent="." unique_id=1014516931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -5.6)
+
+[node name="Board" type="MeshInstance3D" parent="Scoreboard" unique_id=2085405162]
+mesh = SubResource("DisplayMesh")
+
+[node name="Score" type="Label3D" parent="Scoreboard" unique_id=1918457687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0.05)
+pixel_size = 0.004
+modulate = Color(0.3, 1, 0.7, 1)
+text = "SCORE  00     TIME  30"
+font_size = 56
+
+[node name="Instructions" type="Label3D" parent="Scoreboard" unique_id=1979180654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.22, 0.05)
+pixel_size = 0.003
+text = "Press START"
+font_size = 28
+
+[node name="Room" parent="." unique_id=418475916 instance=ExtResource("8_enclosure")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+
+[node name="OutsideGround" type="MeshInstance3D" parent="." unique_id=754788108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.22, -2)
+mesh = SubResource("GroundMesh")
+
+[node name="RoomLight" type="OmniLight3D" parent="." unique_id=1546328498]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7, -2)
+visible = false
+light_energy = 3.0
+shadow_enabled = true
+omni_range = 12.0
+
+[node name="Celebration" type="GPUParticles3D" parent="." unique_id=37330535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, -5)
+emitting = false
+amount = 128
+lifetime = 2.5
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-5, -4, -5, 10, 9, 10)
+process_material = SubResource("ConfettiProcess")
+draw_pass_1 = SubResource("ConfettiMesh")
+
+[connection signal="body_entered" from="Ball" to="Hoop" method="_on_ball_body_entered"]

@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://8pph1c4i3oow"]
+
+[ext_resource type="ArrayMesh" path="res://study/exercises/court/enclosure.res" id="1_mesh"]
+[ext_resource type="Shape3D" path="res://study/exercises/court/enclosure_collision.res" id="2_shape"]
+[ext_resource type="Shader" uid="uid://dshyrgpc8gvgy" path="res://study/exercises/court/glass.gdshader" id="3_glass"]
+[ext_resource type="ArrayMesh" path="res://study/exercises/court/rails.res" id="4_rails"]
+
+[sub_resource type="ShaderMaterial" id="Glass"]
+render_priority = 0
+shader = ExtResource("3_glass")
+shader_parameter/tint = Color(0.42, 0.72, 0.82, 0.065)
+shader_parameter/edge_opacity = 0.24
+
+[sub_resource type="StandardMaterial3D" id="RailMaterial"]
+cull_mode = 2
+albedo_color = Color(0.13, 0.32, 0.39, 1)
+metallic = 0.45
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.08, 0.3, 0.4, 1)
+emission_energy_multiplier = 0.25
+
+[node name="Enclosure" type="StaticBody3D" unique_id=1301234232]
+
+[node name="Glass" type="MeshInstance3D" parent="." unique_id=2132941340]
+material_override = SubResource("Glass")
+cast_shadow = 0
+mesh = ExtResource("1_mesh")
+
+[node name="Rails" type="MeshInstance3D" parent="." unique_id=152601280]
+material_override = SubResource("RailMaterial")
+cast_shadow = 0
+mesh = ExtResource("4_rails")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1415648960]
+shape = ExtResource("2_shape")

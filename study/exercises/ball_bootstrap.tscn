@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://xqpy2mf8cf4s"]
+
+[ext_resource type="PackedScene" uid="uid://xrt20000006" path="res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn" id="1"]
+[ext_resource type="Script" uid="uid://bvdwdynhpndqy" path="res://study/study_bootstrap.gd" id="2"]
+
+[node name="StudyBootstrap" unique_id=1162991315 instance=ExtResource("1")]
+script = ExtResource("2")
+main_scene = "uid://difm2kbh4u7ac"

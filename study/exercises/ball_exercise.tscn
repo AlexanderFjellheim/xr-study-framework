@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://difm2kbh4u7ac"]
+
+[ext_resource type="Script" uid="uid://bkfi4x5sbec6f" path="res://study/exercises/ball_exercise.gd" id="1_e5a3k"]
+[ext_resource type="PackedScene" uid="uid://wi17v0egv6rg" path="res://study/player_prefab.tscn" id="1_eqywb"]
+[ext_resource type="PackedScene" uid="uid://cv5qk2l6unxc6" path="res://addons/xr_study_framework/scenes/study_runtime.tscn" id="2_eefjv"]
+[ext_resource type="PackedScene" uid="uid://cmdidnrfwxtd" path="res://study/exercises/arcade_court.tscn" id="court"]
+
+[node name="BallExercise" unique_id=2033059127 instance=ExtResource("court")]
+script = ExtResource("1_e5a3k")
+
+[node name="PlayerPrefab" parent="." index="11" unique_id=265793567 instance=ExtResource("1_eqywb")]
+
+[node name="GXDKPickup" parent="PlayerPrefab/XROrigin3D/LeftCollisionHand" index="1"]
+detection_radius = 0.22
+
+[node name="GXDKPickup" parent="PlayerPrefab/XROrigin3D/RightCollisionHand" index="1"]
+detection_radius = 0.22
+
+[node name="StudyRuntime" parent="." index="12" unique_id=521784027 instance=ExtResource("2_eefjv")]
+participant_id = "P6767"
+trial_id = "ball_002"
+task_id = "ball_target"
+local_player_path = NodePath("../PlayerPrefab")
+reset_trackables_on_start = false
+
+[node name="Recorder" parent="StudyRuntime" index="0" unique_id=2000137157]
+output_root = "user://arcade_data"
+
+[node name="Replay" parent="StudyRuntime" index="3" unique_id=1566514863]
+output_root = "user://arcade_data"
+
+[node name="RoundTimer" type="Timer" parent="." index="13" unique_id=1820772635]
+process_callback = 0
+wait_time = 30.0
+one_shot = true
+
+[connection signal="pressed" from="Pedestal/StartButton" to="." method="_on_start_pressed" flags=3]
+[connection signal="scored" from="Hoop" to="." method="_on_hoop_scored"]
+[connection signal="timeout" from="RoundTimer" to="." method="_on_round_timeout"]
+
+[editable path="StudyRuntime"]
+
+[editable path="PlayerPrefab"]

@@ -1,0 +1,141 @@
+[gd_scene format=3 uid="uid://b4qk20w4p00fj"]
+
+[ext_resource type="Script" uid="uid://oubknub81128" path="res://study/exercises/hoop.gd" id="1"]
+
+[ext_resource type="Shader" path="res://study/exercises/net.gdshader" id="2_net"]
+
+[sub_resource type="StandardMaterial3D" id="BoardMaterial"]
+albedo_color = Color(0.85, 0.87, 0.9, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoardMesh"]
+material = SubResource("BoardMaterial")
+size = Vector3(1.3, 0.85, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoardShape"]
+size = Vector3(1.3, 0.85, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="RimMaterial"]
+albedo_color = Color(0.95, 0.25, 0.06, 1)
+roughness = 0.5
+
+[sub_resource type="TorusMesh" id="RimMesh"]
+material = SubResource("RimMaterial")
+inner_radius = 0.355
+outer_radius = 0.405
+
+[sub_resource type="CapsuleShape3D" id="RimSegment"]
+radius = 0.025
+height = 0.2467
+
+[sub_resource type="CylinderShape3D" id="TopShape"]
+height = 0.08
+radius = 0.355
+
+[sub_resource type="CylinderShape3D" id="BottomShape"]
+height = 0.08
+radius = 0.3
+
+[sub_resource type="ShaderMaterial" id="NetMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("2_net")
+
+[sub_resource type="CylinderMesh" id="NetMesh"]
+top_radius = 0.355
+bottom_radius = 0.30
+height = 0.45
+radial_segments = 32
+rings = 10
+cap_top = false
+cap_bottom = false
+
+[node name="Hoop" type="Node3D" unique_id=656292894]
+script = ExtResource("1")
+
+[node name="Backboard" type="StaticBody3D" parent="." unique_id=496811849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.48)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Backboard" unique_id=87988109]
+mesh = SubResource("BoardMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Backboard" unique_id=249328912]
+shape = SubResource("BoardShape")
+
+[node name="Rim" type="StaticBody3D" parent="." unique_id=1896762348]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Rim" unique_id=1667446974]
+mesh = SubResource("RimMesh")
+
+[node name="Segment01" type="CollisionShape3D" parent="Rim" unique_id=1820291642]
+transform = Transform3D(1, 0, 0, 0, 7.54979e-08, -1, 0, 1, 7.54979e-08, 0.38, 0, 0)
+shape = SubResource("RimSegment")
+
+[node name="Segment02" type="CollisionShape3D" parent="Rim" unique_id=722177809]
+transform = Transform3D(0.8660254, -0.5, -3.774895e-08, 0, 7.54979e-08, -1, 0.5, 0.8660254, 6.53831e-08, 0.3290897, 0, 0.19)
+shape = SubResource("RimSegment")
+
+[node name="Segment03" type="CollisionShape3D" parent="Rim" unique_id=50920224]
+transform = Transform3D(0.49999997, -0.86602545, -6.5383105e-08, 0, 7.54979e-08, -1, 0.86602545, 0.49999997, 3.7748947e-08, 0.19, 0, 0.3290897)
+shape = SubResource("RimSegment")
+
+[node name="Segment04" type="CollisionShape3D" parent="Rim" unique_id=840451773]
+transform = Transform3D(7.54979e-08, -1, -7.54979e-08, 0, 7.54979e-08, -1, 1, 7.54979e-08, 5.6999333e-15, 0, 0, 0.38)
+shape = SubResource("RimSegment")
+
+[node name="Segment05" type="CollisionShape3D" parent="Rim" unique_id=959695831]
+transform = Transform3D(-0.50000006, -0.8660254, -6.53831e-08, 0, 7.54979e-08, -1, 0.8660254, -0.50000006, -3.7748954e-08, -0.19, 0, 0.3290897)
+shape = SubResource("RimSegment")
+
+[node name="Segment06" type="CollisionShape3D" parent="Rim" unique_id=5456208]
+transform = Transform3D(-0.8660254, -0.50000006, -3.7748954e-08, 0, 7.54979e-08, -1, 0.50000006, -0.8660254, -6.53831e-08, -0.3290897, 0, 0.19)
+shape = SubResource("RimSegment")
+
+[node name="Segment07" type="CollisionShape3D" parent="Rim" unique_id=343232853]
+transform = Transform3D(-1, 8.742278e-08, 6.600236e-15, 0, 7.54979e-08, -1, -8.742278e-08, -1, -7.54979e-08, -0.38, 0, 0)
+shape = SubResource("RimSegment")
+
+[node name="Segment08" type="CollisionShape3D" parent="Rim" unique_id=590388090]
+transform = Transform3D(-0.8660254, 0.49999997, 3.7748947e-08, 0, 7.54979e-08, -1, -0.49999997, -0.8660254, -6.53831e-08, -0.3290897, 0, -0.19)
+shape = SubResource("RimSegment")
+
+[node name="Segment09" type="CollisionShape3D" parent="Rim" unique_id=1097384529]
+transform = Transform3D(-0.4999999, 0.86602545, 6.5383105e-08, 0, 7.54979e-08, -1, -0.86602545, -0.4999999, -3.7748944e-08, -0.19, 0, -0.3290897)
+shape = SubResource("RimSegment")
+
+[node name="Segment10" type="CollisionShape3D" parent="Rim" unique_id=1445757265]
+transform = Transform3D(1.1924881e-08, 1, 7.54979e-08, 0, 7.54979e-08, -1, -1, 1.1924881e-08, 9.003035e-16, 0, 0, -0.38)
+shape = SubResource("RimSegment")
+
+[node name="Segment11" type="CollisionShape3D" parent="Rim" unique_id=336012359]
+transform = Transform3D(0.4999999, 0.86602545, 6.5383105e-08, 0, 7.54979e-08, -1, -0.86602545, 0.4999999, 3.7748944e-08, 0.19, 0, -0.3290897)
+shape = SubResource("RimSegment")
+
+[node name="Segment12" type="CollisionShape3D" parent="Rim" unique_id=51846340]
+transform = Transform3D(0.8660253, 0.5000002, 3.7748965e-08, 0, 7.54979e-08, -1, -0.5000002, 0.8660253, 6.53831e-08, 0.3290897, 0, -0.19)
+shape = SubResource("RimSegment")
+
+[node name="TopGate" type="Area3D" parent="." unique_id=738533879]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TopGate" unique_id=1857025565]
+shape = SubResource("TopShape")
+
+[node name="BottomGate" type="Area3D" parent="." unique_id=439690185]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BottomGate" unique_id=18682721]
+shape = SubResource("BottomShape")
+
+[node name="Net" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.225, 0)
+mesh = SubResource("NetMesh")
+material_override = SubResource("NetMaterial")
+cast_shadow = 0
+
+[connection signal="body_entered" from="TopGate" to="." method="_on_top_gate_body_entered"]
+[connection signal="body_exited" from="TopGate" to="." method="_on_top_gate_body_exited"]
+[connection signal="body_entered" from="BottomGate" to="." method="_on_bottom_gate_body_entered"]
+
+[connection signal="trigger_net_animation" from="." to="." method="animate_net"]
