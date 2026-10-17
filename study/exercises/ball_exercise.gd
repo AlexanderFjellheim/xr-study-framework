@@ -5,6 +5,10 @@ extends GXDKStageBase
 
 enum State { IDLE, WAITING_FOR_PICKUP, PLAYING }
 var state := State.IDLE
+var capture_enabled := true
+var _run_id := str(Time.get_unix_time_from_system()).replace(".", "_")
+var _ready_unix_s := 0.0
+var _ready_pipelines: Dictionary = {}
 var _round_number := 0
 var _releases := 0
 var _shot_counts: Dictionary = {}
@@ -18,6 +22,7 @@ var _shot_counts: Dictionary = {}
 @onready var start_button: Node3D = $Pedestal/StartButton
 @onready var pedestal: StaticBody3D = $Pedestal
 @onready var ball_spawn: Marker3D = $BallSpawn
+@onready var mode_button: Node3D = $Pedestal/CaptureButton
 @onready var ball_snap_zone: GXDKSnapZone = $BallSpawn/BallSnapZone
 
 
@@ -39,7 +44,7 @@ func _ready() -> void:
 	hoop.scoring_enabled = false
 	hoop.time_remaining = round_seconds
 	_set_ball_available(false)
-	instructions.text = "Press the green button\nPick up the ball to start the clock"
+	_update_capture_mode()
 
 
 func _process(_delta: float) -> void:
@@ -56,7 +61,9 @@ func _on_start_pressed() -> void:
 	runtime.stop_replay()
 	_release_ball()
 	_round_number += 1
-	runtime.trial_id = "arcade_%03d" % _round_number
+	runtime.trial_id = "arcade_%s_%03d" % [_run_id, _round_number]
+	_ready_unix_s = Time.get_unix_time_from_system()
+	_ready_pipelines = _pipeline_counts()
 	state = State.WAITING_FOR_PICKUP
 	hoop.time_remaining = round_seconds
 	_releases = 0
@@ -70,14 +77,17 @@ func _on_start_pressed() -> void:
 	ball_snap_zone.enabled = true
 	ball_snap_zone.capture_node(ball, $Ball/SnapPoint.transform.affine_inverse())
 	start_button.enabled = false
-	if not runtime.start_trial():
+	mode_button.enabled = false
+	if capture_enabled and not runtime.start_trial():
 		state = State.IDLE
 		start_button.enabled = true
+		mode_button.enabled = true
 		_set_ball_available(false)
 		instructions.text = "Recording could not start. Check storage and retry."
 		return
 	instructions.text = "Pick up the ball — then score as many as you can!"
-	runtime.record_event(&"arcade_ready", {"round_seconds": round_seconds})
+	if capture_enabled:
+		runtime.record_event(&"arcade_ready", {"round_seconds": round_seconds})
 
 
 func _on_ball_picked_up(object: PhysicsBody3D, _id: StringName, _hand: StringName) -> void:
@@ -90,7 +100,9 @@ func _on_ball_picked_up(object: PhysicsBody3D, _id: StringName, _hand: StringNam
 		_set_table_visible(false)
 		hoop.scoring_enabled = true
 		round_timer.start(round_seconds)
-		runtime.record_event(&"arcade_clock_started", {"round_seconds": round_seconds})
+		_round_marker("start")
+		if capture_enabled:
+			runtime.record_event(&"arcade_clock_started", {"round_seconds": round_seconds})
 		instructions.text = "Shoot, chase, catch — keep scoring!"
 
 
@@ -101,16 +113,17 @@ func _on_ball_dropped(object: PhysicsBody3D, _id: StringName, _hand: StringName)
 
 
 func _on_hoop_scored() -> void:
-	if state != State.PLAYING or not runtime.is_recording() or round_timer.time_left <= 0.0:
+	if state != State.PLAYING or runtime.is_replaying() or round_timer.time_left <= 0.0:
 		return
 	var kind: String = hoop.last_shot
 	_shot_counts[kind] += 1
 	instructions.text = kind.to_upper() + "!"
-	runtime.record_event(&"hoop_scored", {
-		"object_id": "exercise_ball", "target_id": "exercise_target",
-		"score": hoop.score, "shot_type": kind, "time_remaining": round_timer.time_left,
-		"position": ball.global_position, "linear_velocity": ball.linear_velocity,
-	})
+	if capture_enabled:
+		runtime.record_event(&"hoop_scored", {
+			"object_id": "exercise_ball", "target_id": "exercise_target",
+			"score": hoop.score, "shot_type": kind, "time_remaining": round_timer.time_left,
+			"position": ball.global_position, "linear_velocity": ball.linear_velocity,
+		})
 	$Celebration.restart()
 	$Celebration.emitting = true
 
@@ -120,17 +133,19 @@ func _on_round_timeout() -> void:
 		return
 	hoop.time_remaining = 0.0
 	hoop.scoring_enabled = false
-	runtime.record_event(&"arcade_finished", {"score": hoop.score})
-	runtime.complete_task(true, {
-		"score": hoop.score, "round_seconds": round_seconds,
-		"releases": _releases, "shot_counts": _shot_counts.duplicate(),
-	})
-	print("ARCADE: round complete, score=", hoop.score)
+	if capture_enabled:
+		runtime.record_event(&"arcade_finished", {"score": hoop.score})
+		runtime.complete_task(true, {
+			"score": hoop.score, "round_seconds": round_seconds,
+			"releases": _releases, "shot_counts": _shot_counts.duplicate(),
+		})
+	_round_marker("end")
 	state = State.IDLE
 	_release_ball()
 	_set_ball_available(false)
 	_set_table_visible(true)
 	start_button.enabled = true
+	mode_button.enabled = true
 	instructions.text = "FINAL SCORE: %d\nPress the green button to play again" % hoop.score
 
 
@@ -153,6 +168,7 @@ func _set_table_visible(shown: bool) -> void:
 	pedestal.set_collision_layer_value(1, shown)
 	pedestal.set_collision_mask_value(1, shown)
 	$Pedestal/StartButton/Base.set_collision_layer_value(1, shown)
+	$Pedestal/CaptureButton/Base.set_collision_layer_value(1, shown)
 
 
 func _on_replay_event(event: Dictionary) -> void:
@@ -190,5 +206,40 @@ func get_trial_metadata() -> Dictionary:
 	for path: String in ["Floor", "Pedestal", "Hoop", "Scoreboard", "BallSpawn", "Room"]:
 		layout[path] = (get_node(path) as Node3D).transform
 	return {"task_configuration": {"arcade_version": 1, "layout": layout},
-		"task_world_transform": global_transform,"arcade_version": 1, "round_seconds": round_seconds, "clock_starts": "first_pickup",
+		"task_world_transform": global_transform,"arcade_version": 1, "capture_mode": "on" if capture_enabled else "off", "round_id": runtime.trial_id, "round_seconds": round_seconds, "clock_starts": "first_pickup",
 		"shot_classification": "held_at_gate=dunk; no_rim_or_board_contact_since_release=swish; otherwise=basket"}
+
+
+func _on_capture_button_pressed() -> void:
+	if state != State.IDLE or runtime.is_replaying():
+		return
+	capture_enabled = not capture_enabled
+	_update_capture_mode()
+
+
+func _update_capture_mode() -> void:
+	# Keep the gameplay pickup observer active; only capture input polling stops.
+	runtime.get_node("InputObserver").process_mode = Node.PROCESS_MODE_INHERIT if capture_enabled else Node.PROCESS_MODE_DISABLED
+	$Pedestal/CaptureButton/Label.text = "CAPTURE ON" if capture_enabled else "CAPTURE OFF"
+	instructions.text = "Capture %s — press START\nPick up the ball to start the clock" % ("ON" if capture_enabled else "OFF")
+
+
+func _pipeline_counts() -> Dictionary:
+	var counts := {}
+	for name: String in ClassDB.class_get_integer_constant_list("Performance"):
+		if name.begins_with("PIPELINE_COMPILATIONS_"):
+			counts[name.trim_prefix("PIPELINE_COMPILATIONS_").to_lower()] = Performance.get_monitor(ClassDB.class_get_integer_constant("Performance", name))
+	return counts
+
+
+func _round_marker(phase: String) -> void:
+	var xr := XRServer.find_interface("OpenXR")
+	print("ARCADE_ROUND " + JSON.stringify({
+		"phase": phase, "mode": "on" if capture_enabled else "off", "round_id": runtime.trial_id,
+		"unix_s": Time.get_unix_time_from_system(), "ticks_us": Time.get_ticks_usec(),
+		"ready_unix_s": _ready_unix_s, "score": hoop.score, "releases": _releases,
+		"renderer": RenderingServer.get_current_rendering_method(),
+		"refresh_hz": xr.get_display_refresh_rate() if xr and xr.is_initialized() else 0.0,
+		"pipelines": _pipeline_counts(), "ready_pipelines": _ready_pipelines,
+		"recording_dir": runtime.recorder.get_session_dir() if capture_enabled else "",
+	}))

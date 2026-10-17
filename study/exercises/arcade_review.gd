@@ -9,6 +9,7 @@ var _finished := INF
 func _ready() -> void:
 	$Hoop.scoring_enabled = false
 	$Pedestal/StartButton.enabled = false
+	$Pedestal/CaptureButton.enabled = false
 	$Ball.freeze = true
 	# Cutaway keeps the orbit camera useful outside the enclosed room.
 	$Room.visible = false

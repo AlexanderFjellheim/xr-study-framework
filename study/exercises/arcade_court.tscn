@@ -128,6 +128,12 @@ shape = SubResource("BoxShape3D_eefjv")
 [node name="StartButton" parent="Pedestal" unique_id=966032594 instance=ExtResource("6_button")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.52, 0.1)
 
+[node name="CaptureButton" parent="Pedestal" instance=ExtResource("6_button")]
+position = Vector3(-0.4, 0.52, 0.1)
+
+[node name="Label" parent="Pedestal/CaptureButton" index="3"]
+text = "CAPTURE ON"
+
 [node name="Ball" type="RigidBody3D" parent="." unique_id=1447049061 groups=["arcade_basketball"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, -1)
 mass = 0.62
@@ -236,3 +242,5 @@ process_material = SubResource("ConfettiProcess")
 draw_pass_1 = SubResource("ConfettiMesh")
 
 [connection signal="body_entered" from="Ball" to="Hoop" method="_on_ball_body_entered"]
+
+[editable path="Pedestal/CaptureButton"]

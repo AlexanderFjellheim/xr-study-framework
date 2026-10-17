@@ -41,3 +41,5 @@ one_shot = true
 [editable path="StudyRuntime"]
 
 [editable path="PlayerPrefab"]
+
+[connection signal="pressed" from="Pedestal/CaptureButton" to="." method="_on_capture_button_pressed" flags=3]
