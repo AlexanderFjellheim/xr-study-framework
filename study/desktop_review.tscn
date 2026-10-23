@@ -91,6 +91,8 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"ReviewItemList"
 theme_override_font_sizes/font_size = 15
+select_mode = 1
+tooltip_text = "Click to inspect. Ctrl/Shift-click to select several recordings."
 
 [node name="Detail" type="Label" parent="Margin/Columns/Sidebar" unique_id=1474948880]
 unique_name_in_owner = true
@@ -108,8 +110,13 @@ text = "Open selected attempt folder"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ReviewButton"
-text = "Archive selected attempt…"
+text = "Archive selected attempts…"
 disabled = true
+
+[node name="DeleteAttempts" type="Button" parent="Margin/Columns/Sidebar"]
+layout_mode = 2
+theme_type_variation = &"ReviewButton"
+text = "Delete selected recordings…"
 
 [node name="Workspace" type="VBoxContainer" parent="Margin/Columns" unique_id=901908898]
 layout_mode = 2
@@ -246,11 +253,33 @@ dialog_autowrap = true
 ok_button_text = "Archive attempt"
 theme = ExtResource("dialog_theme")
 
+[node name="DeleteDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Permanently delete recordings"
+dialog_autowrap = true
+ok_button_text = "Delete permanently"
+theme = ExtResource("dialog_theme")
+
+[node name="Content" type="VBoxContainer" parent="DeleteDialog"]
+custom_minimum_size = Vector2(620, 0)
+theme_override_constants/separation = 16
+
+[node name="DeleteMessage" type="Label" parent="DeleteDialog/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="DeleteQuest" type="CheckBox" parent="DeleteDialog/Content"]
+unique_name_in_owner = true
+text = "Also delete originals from connected Quest"
+button_pressed = true
+
 [connection signal="pressed" from="Margin/Columns/Sidebar/LibraryActions/SyncQuest" to="." method="sync_quest"]
 [connection signal="pressed" from="Margin/Columns/Sidebar/LibraryActions/Refresh" to="." method="refresh"]
 [connection signal="pressed" from="Margin/Columns/Sidebar/LibraryActions/OpenLibrary" to="." method="_open_library"]
 [connection signal="text_changed" from="Margin/Columns/Sidebar/Filter" to="." method="_filter_attempts"]
-[connection signal="item_selected" from="Margin/Columns/Sidebar/Attempts" to="." method="open_attempt"]
+[connection signal="multi_selected" from="Margin/Columns/Sidebar/Attempts" to="." method="_on_attempt_multi_selected"]
 [connection signal="pressed" from="Margin/Columns/Sidebar/OpenAttemptFolder" to="." method="_open_attempt_folder"]
 [connection signal="tab_changed" from="Margin/Columns/Workspace/LayoutActions/Tabs" to="." method="_on_tab_changed"]
 [connection signal="toggled" from="Margin/Columns/Workspace/LayoutActions/SideBySide" to="." method="_set_split_view"]
@@ -270,3 +299,6 @@ theme = ExtResource("dialog_theme")
 [connection signal="toggled" from="Margin/Columns/Sidebar/ArchivedAttempts" to="." method="_on_archived_toggled"]
 [connection signal="pressed" from="Margin/Columns/Sidebar/ArchiveAttempt" to="." method="_on_archive_pressed"]
 [connection signal="confirmed" from="ArchiveDialog" to="." method="_on_archive_confirmed"]
+
+[connection signal="pressed" from="Margin/Columns/Sidebar/DeleteAttempts" to="." method="_on_delete_pressed"]
+[connection signal="confirmed" from="DeleteDialog" to="." method="_on_delete_confirmed"]

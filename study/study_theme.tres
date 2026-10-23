@@ -1,9 +1,9 @@
 [gd_resource type="Theme" format=3 uid="uid://eod10tb2ww25"]
 
-[ext_resource type="Texture2D" path="res://study/assets/review_toggle_off.svg" id="review_toggle_off"]
-[ext_resource type="Texture2D" path="res://study/assets/review_toggle_on.svg" id="review_toggle_on"]
-[ext_resource type="Texture2D" path="res://study/assets/review_grip_h.svg" id="review_grip_h"]
-[ext_resource type="Texture2D" path="res://study/assets/review_grip_v.svg" id="review_grip_v"]
+[ext_resource type="Texture2D" uid="uid://cefn8aeykgsw6" path="res://study/assets/review_grip_h.svg" id="review_grip_h"]
+[ext_resource type="Texture2D" uid="uid://dvoggffthj7ls" path="res://study/assets/review_grip_v.svg" id="review_grip_v"]
+[ext_resource type="Texture2D" uid="uid://cfuimiifl8ayn" path="res://study/assets/review_toggle_off.svg" id="review_toggle_off"]
+[ext_resource type="Texture2D" uid="uid://6jq1yitul38d" path="res://study/assets/review_toggle_on.svg" id="review_toggle_on"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_focus"]
 bg_color = Color(0, 0, 0, 0)
@@ -61,6 +61,28 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="CompactHover"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.25, 0.44, 0.58, 0.96)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="PopupPanel"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.12, 0.2, 0.28, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="StyleBoxFlat" id="StyleBox_progress_background"]
 bg_color = Color(0.05, 0.09, 0.13, 1)
 corner_radius_top_left = 6
@@ -97,17 +119,6 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="CompactHover"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.25, 0.44, 0.58, 0.96)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
 [sub_resource type="StyleBoxFlat" id="CompactPressed"]
 content_margin_left = 10.0
 content_margin_top = 6.0
@@ -125,17 +136,6 @@ content_margin_top = 6.0
 content_margin_right = 6.0
 content_margin_bottom = 6.0
 
-[sub_resource type="StyleBoxFlat" id="PopupPanel"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.12, 0.20, 0.28, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
 [resource]
 default_font_size = 24
 Button/colors/font_color = Color(0.95, 0.98, 1, 1)
@@ -147,10 +147,16 @@ Button/styles/normal = SubResource("StyleBox_button")
 Button/styles/pressed = SubResource("StyleBox_button_hover")
 ControlGuideLabel/base_type = &"Label"
 ControlGuideLabel/font_sizes/font_size = 20
+HSplitContainer/constants/autohide = 0
+HSplitContainer/constants/separation = 12
+HSplitContainer/icons/grabber = ExtResource("review_grip_h")
 Label/colors/font_color = Color(0.9, 0.95, 1, 1)
 Label/colors/font_selected_color = Color(1, 0.82, 0.4, 1)
 Panel/styles/panel = SubResource("StyleBox_panel")
 PanelContainer/styles/panel = SubResource("StyleBox_panel")
+PopupMenu/font_sizes/font_size = 16
+PopupMenu/styles/hover = SubResource("CompactHover")
+PopupMenu/styles/panel = SubResource("PopupPanel")
 ProgressBar/styles/background = SubResource("StyleBox_progress_background")
 ProgressBar/styles/fill = SubResource("StyleBox_progress_fill")
 ReviewButton/base_type = &"Button"
@@ -163,6 +169,8 @@ ReviewButton/styles/normal = SubResource("CompactButton")
 ReviewButton/styles/pressed = SubResource("CompactPressed")
 ReviewCheckButton/base_type = &"CheckButton"
 ReviewCheckButton/font_sizes/font_size = 16
+ReviewCheckButton/icons/checked = ExtResource("review_toggle_on")
+ReviewCheckButton/icons/unchecked = ExtResource("review_toggle_off")
 ReviewCheckButton/styles/disabled = SubResource("ToggleStyle")
 ReviewCheckButton/styles/focus = SubResource("ToggleStyle")
 ReviewCheckButton/styles/hover = SubResource("ToggleStyle")
@@ -192,6 +200,8 @@ ReviewPlot/colors/grid = Color(0.204, 0.271, 0.325, 1)
 ReviewPlot/colors/target = Color(0.443, 0.859, 0.702, 1)
 ReviewPlot/font_sizes/axis = 13
 ReviewPlot/font_sizes/title = 19
+ReviewStatus/colors/invalid = Color(0.84, 0.66, 0.5, 1)
+ReviewStatus/colors/partial = Color(0.64, 0.7, 0.76, 1)
 ReviewTabBar/base_type = &"TabBar"
 ReviewTabBar/font_sizes/font_size = 16
 ReviewTabBar/styles/tab_focus = SubResource("CompactFocus")
@@ -201,23 +211,11 @@ ReviewTabBar/styles/tab_unselected = SubResource("CompactButton")
 ReviewTimeline/base_type = &"HSlider"
 ReviewTimeline/colors/event = Color(0.459, 0.788, 0.863, 1)
 ReviewTimeline/colors/invalid = Color(0.937, 0.49, 0.404, 1)
-
-PopupMenu/font_sizes/font_size = 16
-TooltipLabel/font_sizes/font_size = 16
-PopupMenu/styles/panel = SubResource("PopupPanel")
-PopupMenu/styles/hover = SubResource("CompactHover")
-TooltipPanel/styles/panel = SubResource("PopupPanel")
 SplitContainer/constants/autohide = 0
-SplitContainer/constants/separation = 12
 SplitContainer/constants/minimum_grab_thickness = 12
-HSplitContainer/constants/autohide = 0
-HSplitContainer/constants/separation = 12
+SplitContainer/constants/separation = 12
+TooltipLabel/font_sizes/font_size = 16
+TooltipPanel/styles/panel = SubResource("PopupPanel")
 VSplitContainer/constants/autohide = 0
 VSplitContainer/constants/separation = 12
-HSplitContainer/icons/grabber = ExtResource("review_grip_h")
 VSplitContainer/icons/grabber = ExtResource("review_grip_v")
-ReviewCheckButton/icons/unchecked = ExtResource("review_toggle_off")
-ReviewCheckButton/icons/checked = ExtResource("review_toggle_on")
-
-ReviewStatus/colors/invalid = Color(0.84, 0.66, 0.50, 1)
-ReviewStatus/colors/partial = Color(0.64, 0.70, 0.76, 1)

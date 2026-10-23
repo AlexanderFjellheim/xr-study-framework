@@ -94,7 +94,7 @@ func refresh() -> void:
 	status.text = "%d attempts available. Stop Quest recording before Sync Quest." % sessions.size()
 
 func _on_archived_toggled(_enabled: bool) -> void:
-	archive_button.text = "Restore selected attempt" if archived_attempts.button_pressed else "Archive selected attempt…"
+	archive_button.text = "Restore selected attempts" if archived_attempts.button_pressed else "Archive selected attempts…"
 	_filter_attempts("")
 
 func _on_archive_pressed() -> void:
@@ -103,7 +103,7 @@ func _on_archive_pressed() -> void:
 	if archived_attempts.button_pressed:
 		_set_selected_archived(false)
 	else:
-		archive_dialog.dialog_text = "Archive this attempt from desktop review?\n\n" + attempts.get_item_text(attempts.get_selected_items()[0]) + "\n\nRecording files and the Quest original stay intact. Identical copies from later syncs stay archived. Restore it from Archived attempts. This does not free disk space or change analysis exports."
+		archive_dialog.dialog_text = "Archive %d selected attempts from desktop review?" % attempts.get_selected_items().size() + "\n\nRecording files and the Quest original stay intact. Identical copies from later syncs stay archived. Restore it from Archived attempts. This does not free disk space or change analysis exports."
 		archive_dialog.popup_centered(Vector2i(600, 300))
 
 func _on_archive_confirmed() -> void:
@@ -112,12 +112,12 @@ func _on_archive_confirmed() -> void:
 func _set_selected_archived(archived: bool) -> void:
 	if worker != null or attempts.get_selected_items().is_empty():
 		return
-	var item := attempts.get_selected_items()[0]
-	var path := String(sessions[int(attempts.get_item_metadata(item))].path)
-	var error := archive.set_archived(path, archived)
-	if error != OK:
-		detail.text = "Could not save archive preference: " + error_string(error)
-		return
+	for item: int in attempts.get_selected_items():
+		var path := String(sessions[int(attempts.get_item_metadata(item))].path)
+		var error := archive.set_archived(path, archived)
+		if error != OK:
+			detail.text = "Could not save archive preference: " + error_string(error)
+			return
 	if stage._state == StudySuiteRunner.SuiteState.INSPECT_VIEW:
 		stage._exit_inspection_session()
 	events.clear()
@@ -146,7 +146,7 @@ func _filter_attempts(query: String) -> void:
 			attempts.set_item_tooltip(item, StudyReviewMetrics.wrap_tooltip(source + "\n" + String(session.status) + "\n" + String(session.path)))
 
 func open_attempt(item: int) -> void:
-	attempts.select(item)
+	attempts.select(item, false)
 	archive_button.disabled = false
 	follow_timeline = false
 	if stage._state == StudySuiteRunner.SuiteState.INSPECT_VIEW:
@@ -374,3 +374,49 @@ func _reset_camera() -> void:
 
 func _set_playback_speed(index: int) -> void:
 	stage.runtime.replay.playback_speed = [0.25, 0.5, 1.0, 2.0][index]
+
+
+func _on_attempt_multi_selected(item: int, selected: bool) -> void:
+	archive_button.disabled = attempts.get_selected_items().is_empty()
+	if selected and attempts.get_selected_items().size() == 1:
+		open_attempt(item)
+
+
+var _delete_paths := PackedStringArray()
+
+func _on_delete_pressed() -> void:
+	if worker != null or attempts.get_selected_items().is_empty():
+		return
+	_delete_paths.clear()
+	for item: int in attempts.get_selected_items():
+		_delete_paths.append(ProjectSettings.globalize_path(String(sessions[int(attempts.get_item_metadata(item))].path)))
+	%DeleteMessage.text = "Permanently delete %d selected recordings and identical copies in this desktop library?\n\nStop recording on Quest first. This cannot be undone. Archive remains available instead.\n\nWith Quest deletion unchecked, originals remain and can return after a later sync." % _delete_paths.size()
+	%DeleteDialog.popup_centered(Vector2i(650, 320))
+
+
+func _on_delete_confirmed() -> void:
+	if worker != null or _delete_paths.is_empty():
+		return
+	if stage._state == StudySuiteRunner.SuiteState.INSPECT_VIEW:
+		stage._exit_inspection_session()
+	events.clear()
+	analysis_panel.show_attempt("", [], "")
+	var args := PackedStringArray([ProjectSettings.globalize_path("res://tools/delete_recordings.py"), "--userdata", ProjectSettings.globalize_path("user://")])
+	if %DeleteQuest.button_pressed:
+		args.append("--quest")
+	args.append_array(_delete_paths)
+	sync_button.disabled = true
+	worker = Thread.new()
+	worker.start(func():
+		var output: Array = []
+		var code := OS.execute("python3", args, output, true)
+		_delete_finished.call_deferred(code, "\n".join(PackedStringArray(output)))
+	)
+
+
+func _delete_finished(code: int, message: String) -> void:
+	worker.wait_to_finish()
+	worker = null
+	refresh()
+	status.text = "Deletion complete" if code == 0 else "Deletion failed — see details"
+	detail.text = message

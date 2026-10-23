@@ -28,6 +28,16 @@ func run() -> void:
 			var path := String(session.path).path_join(filename)
 			if FileAccess.file_exists(path):
 				hashes[path] = FileAccess.get_sha256(path)
+	if review.attempts.item_count >= 2:
+		review.attempts.deselect_all()
+		review.attempts.select(0, false)
+		review._on_attempt_multi_selected(0, true)
+		review.attempts.select(1, false)
+		review._on_attempt_multi_selected(1, true)
+		assert(review.attempts.get_selected_items().size() == 2)
+		review._on_delete_pressed()
+		assert(review._delete_paths.size() == 2)
+		review.get_node("DeleteDialog").hide()
 	var failures := 0
 	var count: int = review.attempts.item_count
 	for index: int in count:
