@@ -1,7 +1,7 @@
 class_name StudyRuntime
 extends Node
 
-const FRAMEWORK_VERSION := "0.14.1"
+const FRAMEWORK_VERSION := "0.14.2"
 
 signal trial_started(session_dir: String)
 signal trial_stopped(session_dir: String)

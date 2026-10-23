@@ -42,6 +42,23 @@ func run() -> void:
 			scene.runtime.replay.seek_normalized(1.0)
 			assert(scene.hoop.score == 1)
 			scene.runtime.stop_replay()
+	# A fixed-mode batch includes labelled warmups and stops at its configured limit.
+	scene._batch = {"id": "test", "mode": "off", "rounds": 1, "warmup": 1}
+	scene._round_number = 0
+	scene.capture_enabled = false
+	scene._update_capture_mode()
+	assert(not scene.mode_button.enabled and "Warmup 1/1" in scene.instructions.text)
+	scene._on_capture_button_pressed()
+	assert(not scene.capture_enabled)
+	for number: int in [1, 2]:
+		scene._on_start_pressed()
+		scene._on_ball_picked_up(scene.ball, &"exercise_ball", &"left_hand")
+		await scene.round_timer.timeout
+		await process_frame
+		assert(scene._round_number == number and not scene.runtime.is_recording())
+	assert(not scene.start_button.enabled and "BATCH COMPLETE" in scene.instructions.text)
+	scene._on_start_pressed()
+	assert(scene._round_number == 2)
 	scene.free()
 	XRServer.remove_tracker(head)
 	print("Capture modes: identical scoring/effects/lifecycle, mode lock, off creates no recording, on replays")

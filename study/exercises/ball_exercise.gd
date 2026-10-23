@@ -6,6 +6,7 @@ extends GXDKStageBase
 enum State { IDLE, WAITING_FOR_PICKUP, PLAYING }
 var state := State.IDLE
 var capture_enabled := true
+var _batch: Dictionary = {}
 var _run_id := str(Time.get_unix_time_from_system()).replace(".", "_")
 var _ready_unix_s := 0.0
 var _ready_pipelines: Dictionary = {}
@@ -44,6 +45,7 @@ func _ready() -> void:
 	hoop.scoring_enabled = false
 	hoop.time_remaining = round_seconds
 	_set_ball_available(false)
+	_load_benchmark_batch()
 	_update_capture_mode()
 
 
@@ -56,7 +58,7 @@ func _process(_delta: float) -> void:
 
 
 func _on_start_pressed() -> void:
-	if state != State.IDLE:
+	if state != State.IDLE or _batch_complete():
 		return
 	runtime.stop_replay()
 	_release_ball()
@@ -147,6 +149,9 @@ func _on_round_timeout() -> void:
 	start_button.enabled = true
 	mode_button.enabled = true
 	instructions.text = "FINAL SCORE: %d\nPress the green button to play again" % hoop.score
+	if not _batch.is_empty():
+		_update_capture_mode()
+		start_button.enabled = not _batch_complete()
 
 
 func _release_ball() -> void:
@@ -211,7 +216,7 @@ func get_trial_metadata() -> Dictionary:
 
 
 func _on_capture_button_pressed() -> void:
-	if state != State.IDLE or runtime.is_replaying():
+	if state != State.IDLE or runtime.is_replaying() or not _batch.is_empty():
 		return
 	capture_enabled = not capture_enabled
 	_update_capture_mode()
@@ -220,8 +225,33 @@ func _on_capture_button_pressed() -> void:
 func _update_capture_mode() -> void:
 	# Keep the gameplay pickup observer active; only capture input polling stops.
 	runtime.get_node("InputObserver").process_mode = Node.PROCESS_MODE_INHERIT if capture_enabled else Node.PROCESS_MODE_DISABLED
-	$Pedestal/CaptureButton/Label.text = "CAPTURE ON" if capture_enabled else "CAPTURE OFF"
+	mode_button.enabled = _batch.is_empty()
+	$Pedestal/CaptureButton/Label.text = ("CAPTURE ON" if capture_enabled else "CAPTURE OFF") + ("\nLOCKED" if not _batch.is_empty() else "")
 	instructions.text = "Capture %s — press START\nPick up the ball to start the clock" % ("ON" if capture_enabled else "OFF")
+
+	if not _batch.is_empty():
+		var warmup := int(_batch.warmup)
+		var progress := "Warmup %d/%d" % [_round_number + 1, warmup] if _round_number < warmup else "Round %d/%d" % [_round_number - warmup + 1, int(_batch.rounds)]
+		instructions.text = "%s • Capture %s\nPress START, then pick up the ball" % [progress, "ON" if capture_enabled else "OFF"]
+		if _batch_complete():
+			instructions.text = "BATCH COMPLETE • %d rounds\nReturn to Quest Home, then finish collection on the computer" % int(_batch.rounds)
+
+
+func _load_benchmark_batch() -> void:
+	var file := FileAccess.open("user://arcade_benchmark.json", FileAccess.READ)
+	if file == null:
+		return
+	var config: Variant = JSON.parse_string(file.get_as_text())
+	if not config is Dictionary or not config.get("mode", "") in ["on", "off"]:
+		return
+	if int(config.get("rounds", 0)) < 1 or int(config.get("warmup", -1)) < 0:
+		return
+	_batch = config
+	capture_enabled = config.mode == "on"
+
+
+func _batch_complete() -> bool:
+	return not _batch.is_empty() and _round_number >= int(_batch.rounds) + int(_batch.warmup)
 
 
 func _pipeline_counts() -> Dictionary:
@@ -235,6 +265,8 @@ func _pipeline_counts() -> Dictionary:
 func _round_marker(phase: String) -> void:
 	var xr := XRServer.find_interface("OpenXR")
 	print("ARCADE_ROUND " + JSON.stringify({
+		"batch_id": _batch.get("id", ""), "batch_round": _round_number,
+		"warmup": not _batch.is_empty() and _round_number <= int(_batch.warmup),
 		"phase": phase, "mode": "on" if capture_enabled else "off", "round_id": runtime.trial_id,
 		"unix_s": Time.get_unix_time_from_system(), "ticks_us": Time.get_ticks_usec(),
 		"ready_unix_s": _ready_unix_s, "score": hoop.score, "releases": _releases,
