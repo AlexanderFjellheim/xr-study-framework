@@ -5,3 +5,7 @@
 
 # Python analysis/test caches
 __pycache__/
+
+# Blender backups and generated lightmap unwrap caches
+*.blend[0-9]*
+*.unwrap_cache

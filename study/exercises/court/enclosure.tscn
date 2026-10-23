@@ -1,36 +1,104 @@
-[gd_scene format=3 uid="uid://8pph1c4i3oow"]
+[gd_scene format=4 uid="uid://8pph1c4i3oow"]
 
-[ext_resource type="ArrayMesh" path="res://study/exercises/court/enclosure.res" id="1_mesh"]
-[ext_resource type="Shape3D" path="res://study/exercises/court/enclosure_collision.res" id="2_shape"]
-[ext_resource type="Shader" uid="uid://dshyrgpc8gvgy" path="res://study/exercises/court/glass.gdshader" id="3_glass"]
-[ext_resource type="ArrayMesh" path="res://study/exercises/court/rails.res" id="4_rails"]
+[ext_resource type="PackedScene" uid="uid://vhr0hdkldi5q" path="res://study/exercises/court/enclosure.blend" id="1_mesh"]
+[ext_resource type="Script" uid="uid://bqh6btcox7dpe" path="res://study/exercises/court/enclosure.gd" id="2_impact"]
+[ext_resource type="Shader" uid="uid://etnjjhhyqakt" path="res://study/exercises/court/net.gdshader" id="3_net"]
+[ext_resource type="Material" path="res://study/exercises/court/court_surface.tres" id="CourtSurface"]
+[ext_resource type="Texture2D" uid="uid://k6p4ufrxmu7l" path="res://study/exercises/court/net_mask.svg" id="NetMask"]
 
-[sub_resource type="ShaderMaterial" id="Glass"]
+[sub_resource type="StandardMaterial3D" id="Frame"]
+albedo_color = Color(0.16, 0.24, 0.27, 1)
+metallic = 0.65
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Paving"]
+albedo_color = Color(0.47, 0.49, 0.48, 1)
+roughness = 0.95
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_g73ir"]
+resource_local_to_scene = true
 render_priority = 0
-shader = ExtResource("3_glass")
-shader_parameter/tint = Color(0.42, 0.72, 0.82, 0.065)
-shader_parameter/edge_opacity = 0.24
+shader = ExtResource("3_net")
+shader_parameter/net_mask = ExtResource("NetMask")
+shader_parameter/rope_color = Color(0.55, 0.58, 0.54, 1)
+shader_parameter/cells_per_metre = 5.0
+shader_parameter/impacts = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/strengths = PackedFloat32Array(0, 0, 0, 0)
 
-[sub_resource type="StandardMaterial3D" id="RailMaterial"]
-cull_mode = 2
-albedo_color = Color(0.13, 0.32, 0.39, 1)
-metallic = 0.45
-roughness = 0.35
-emission_enabled = true
-emission = Color(0.08, 0.3, 0.4, 1)
-emission_energy_multiplier = 0.25
+[node name="Enclosure" type="Node3D" unique_id=292159120]
 
-[node name="Enclosure" type="StaticBody3D" unique_id=1301234232]
+[node name="Geometry" parent="." unique_id=1134941447 instance=ExtResource("1_mesh")]
 
-[node name="Glass" type="MeshInstance3D" parent="." unique_id=2132941340]
-material_override = SubResource("Glass")
+[node name="Boundary" parent="Geometry" index="0" unique_id=1229819380]
+collision_layer = 2048
+collision_mask = 769
+script = ExtResource("2_impact")
+
+[node name="CourtSurface" parent="Geometry" index="1" unique_id=1661513858]
+material_override = ExtResource("CourtSurface")
+
+[node name="Frame" parent="Geometry" index="2" unique_id=1914212084]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_001" parent="Geometry" index="3" unique_id=322508304]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_002" parent="Geometry" index="4" unique_id=770915511]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_003" parent="Geometry" index="5" unique_id=460990730]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_004" parent="Geometry" index="6" unique_id=2092982002]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_005" parent="Geometry" index="7" unique_id=940604907]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_006" parent="Geometry" index="8" unique_id=1610605038]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_007" parent="Geometry" index="9" unique_id=626319934]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_008" parent="Geometry" index="10" unique_id=1028924051]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_009" parent="Geometry" index="11" unique_id=376331029]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_010" parent="Geometry" index="12" unique_id=1691462959]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="Frame_011" parent="Geometry" index="13" unique_id=1604793809]
+layers = 16
+material_override = SubResource("Frame")
+
+[node name="PlazaSurface" parent="Geometry" index="14" unique_id=1918334697]
+layers = 16
+material_override = SubResource("Paving")
+
+[node name="RoofNet" parent="Geometry" index="15" unique_id=1322820590]
+material_override = SubResource("ShaderMaterial_g73ir")
 cast_shadow = 0
-mesh = ExtResource("1_mesh")
+extra_cull_margin = 0.15
+gi_mode = 0
 
-[node name="Rails" type="MeshInstance3D" parent="." unique_id=152601280]
-material_override = SubResource("RailMaterial")
+[node name="WallNet" parent="Geometry" index="16" unique_id=1337250573]
+material_override = SubResource("ShaderMaterial_g73ir")
 cast_shadow = 0
-mesh = ExtResource("4_rails")
+extra_cull_margin = 0.15
+gi_mode = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1415648960]
-shape = ExtResource("2_shape")
+[editable path="Geometry"]

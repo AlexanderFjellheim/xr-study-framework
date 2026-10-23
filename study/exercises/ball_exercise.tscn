@@ -9,11 +9,22 @@
 script = ExtResource("1_e5a3k")
 
 [node name="PlayerPrefab" parent="." index="11" unique_id=265793567 instance=ExtResource("1_eqywb")]
+collision_layer = 512
+collision_mask = 2303
+wall_min_slide_angle = 0.7853982
 
-[node name="GXDKPickup" parent="PlayerPrefab/XROrigin3D/LeftCollisionHand" index="1"]
+[node name="LeftCollisionHand" parent="PlayerPrefab/XROrigin3D" parent_id_path=PackedInt32Array(265793567, 1272081866) index="2" unique_id=360497191]
+collision_mask = 2305
+
+[node name="GXDKPickup" parent="PlayerPrefab/XROrigin3D/LeftCollisionHand" index="1" unique_id=107474995]
+collision_mask = 257
 detection_radius = 0.22
 
-[node name="GXDKPickup" parent="PlayerPrefab/XROrigin3D/RightCollisionHand" index="1"]
+[node name="RightCollisionHand" parent="PlayerPrefab/XROrigin3D" parent_id_path=PackedInt32Array(265793567, 1272081866) index="3" unique_id=709012286]
+collision_mask = 2305
+
+[node name="GXDKPickup" parent="PlayerPrefab/XROrigin3D/RightCollisionHand" index="1" unique_id=1072975414]
+collision_mask = 257
 detection_radius = 0.22
 
 [node name="StudyRuntime" parent="." index="12" unique_id=521784027 instance=ExtResource("2_eefjv")]
@@ -35,11 +46,10 @@ wait_time = 30.0
 one_shot = true
 
 [connection signal="pressed" from="Pedestal/StartButton" to="." method="_on_start_pressed" flags=3]
+[connection signal="pressed" from="Pedestal/CaptureButton" to="." method="_on_capture_button_pressed" flags=3]
 [connection signal="scored" from="Hoop" to="." method="_on_hoop_scored"]
 [connection signal="timeout" from="RoundTimer" to="." method="_on_round_timeout"]
 
-[editable path="StudyRuntime"]
-
+[editable path="Pedestal/CaptureButton"]
 [editable path="PlayerPrefab"]
-
-[connection signal="pressed" from="Pedestal/CaptureButton" to="." method="_on_capture_button_pressed" flags=3]
+[editable path="StudyRuntime"]

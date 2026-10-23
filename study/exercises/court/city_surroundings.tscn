@@ -1,0 +1,554 @@
+[gd_scene format=3 uid="uid://cpsc6im2d7f7a"]
+
+[ext_resource type="PackedScene" uid="uid://bdlc5t201mdtw" path="res://study/exercises/kenney_assets/kenney_city-kit-roads/Models/GLB format/road-straight.glb" id="asset_1"]
+[ext_resource type="PackedScene" uid="uid://yk32dqmndgpw" path="res://study/exercises/kenney_assets/kenney_city-kit-roads/Models/GLB format/road-bend.glb" id="asset_2"]
+[ext_resource type="PackedScene" uid="uid://cv80ijm546gue" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-a.glb" id="asset_3"]
+[ext_resource type="PackedScene" uid="uid://c2bmrs1lmdj4v" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-c.glb" id="asset_4"]
+[ext_resource type="PackedScene" uid="uid://pp20n7uqoug7" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-h.glb" id="asset_5"]
+[ext_resource type="PackedScene" uid="uid://bm2mak0e7lgps" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-f.glb" id="asset_6"]
+[ext_resource type="PackedScene" uid="uid://iu6d6rcqhinh" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-d.glb" id="asset_7"]
+[ext_resource type="PackedScene" uid="uid://dfcf3ljqptrw7" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-b.glb" id="asset_8"]
+[ext_resource type="PackedScene" uid="uid://c700kvhg4hd6b" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-g.glb" id="asset_9"]
+[ext_resource type="PackedScene" uid="uid://cxf7l5ck75dvw" path="res://study/exercises/kenney_assets/kenney_city-kit-industrial_2.0/Models/GLB format/building-a.glb" id="asset_10"]
+[ext_resource type="PackedScene" uid="uid://clr26srjebmn6" path="res://study/exercises/kenney_assets/kenney_city-kit-industrial_2.0/Models/GLB format/building-b.glb" id="asset_11"]
+[ext_resource type="PackedScene" uid="uid://4sgj3047obdb" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-k.glb" id="asset_12"]
+[ext_resource type="PackedScene" uid="uid://1oxtieq7fy7x" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-j.glb" id="asset_13"]
+[ext_resource type="PackedScene" uid="uid://d1umwwpp1bnei" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-skyscraper-a.glb" id="asset_14"]
+[ext_resource type="PackedScene" uid="uid://b4j3bkdeqvn4a" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-skyscraper-c.glb" id="asset_15"]
+[ext_resource type="PackedScene" uid="uid://dfsaiovd5snof" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-skyscraper-b.glb" id="asset_16"]
+[ext_resource type="PackedScene" uid="uid://b3wawsg22d17h" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/building-skyscraper-e.glb" id="asset_17"]
+[ext_resource type="PackedScene" uid="uid://bclnn74v63wul" path="res://study/exercises/kenney_assets/kenney_city-kit-suburban_20/Models/GLB format/tree-small.glb" id="asset_18"]
+[ext_resource type="PackedScene" uid="uid://dfn1ad556slwd" path="res://study/exercises/kenney_assets/kenney_city-kit-roads/Models/GLB format/light-curved.glb" id="asset_19"]
+[ext_resource type="PackedScene" uid="uid://d0vaa03uqufbr" path="res://study/exercises/kenney_assets/kenney_city-kit-commercial_2.1/Models/GLB format/low-detail-building-wide-a.glb" id="gap_building"]
+
+
+
+[node name="CitySurroundings" type="Node3D" unique_id=1819202327]
+
+
+[node name="Streets" type="Node3D" parent="." unique_id=830876871]
+
+[node name="West0" parent="Streets" unique_id=570764678 instance=ExtResource("asset_1")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, -0.2, -5)
+
+[node name="West1" parent="Streets" unique_id=1164825844 instance=ExtResource("asset_1")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, -0.2, 5)
+
+[node name="East0" parent="Streets" unique_id=287569429 instance=ExtResource("asset_1")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 15, -0.2, -5)
+
+[node name="East1" parent="Streets" unique_id=326931053 instance=ExtResource("asset_1")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 15, -0.2, 5)
+
+[node name="North0" parent="Streets" unique_id=76715384 instance=ExtResource("asset_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.2, -15)
+
+[node name="North1" parent="Streets" unique_id=1690336121 instance=ExtResource("asset_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.2, -15)
+
+[node name="South0" parent="Streets" unique_id=1689439496 instance=ExtResource("asset_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.2, 15)
+
+[node name="South1" parent="Streets" unique_id=652304875 instance=ExtResource("asset_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.2, 15)
+
+[node name="NW" parent="Streets" unique_id=740409421 instance=ExtResource("asset_2")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, -0.2, -15)
+
+[node name="NE" parent="Streets" unique_id=1517398428 instance=ExtResource("asset_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.2, -15)
+
+[node name="SE" parent="Streets" unique_id=1451315395 instance=ExtResource("asset_2")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 15, -0.2, 15)
+
+[node name="SW" parent="Streets" unique_id=767295995 instance=ExtResource("asset_2")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -15, -0.2, 15)
+
+[node name="NorthBlock" type="Node3D" parent="." unique_id=213550504]
+
+[node name="Shop0" parent="NorthBlock" unique_id=283867369 instance=ExtResource("asset_3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -17, -0.2, -26)
+
+[node name="Shop1" parent="NorthBlock" unique_id=1861814253 instance=ExtResource("asset_4")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -7, -0.2, -26)
+
+[node name="Shop2" parent="NorthBlock" unique_id=304421875 instance=ExtResource("asset_5")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3, -0.2, -26)
+
+[node name="Shop3" parent="NorthBlock" unique_id=942136402 instance=ExtResource("asset_6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14, -0.2, -26)
+
+[node name="SouthBlock" type="Node3D" parent="." unique_id=1568276789]
+
+[node name="Shop0" parent="SouthBlock" unique_id=1542647656 instance=ExtResource("asset_7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, -0.2, 26)
+
+[node name="Shop1" parent="SouthBlock" unique_id=71711982 instance=ExtResource("asset_8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -0.2, 26)
+
+[node name="Shop2" parent="SouthBlock" unique_id=472973312 instance=ExtResource("asset_9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.2, 26)
+
+[node name="Shop3" parent="SouthBlock" unique_id=572666199 instance=ExtResource("asset_5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.2, 26)
+
+[node name="WestBlock" type="Node3D" parent="." unique_id=1312636918]
+
+[node name="Shop0" parent="WestBlock" unique_id=522699439 instance=ExtResource("asset_7")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -27, -0.2, -16)
+
+[node name="Shop1" parent="WestBlock" unique_id=159541045 instance=ExtResource("asset_3")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -27, -0.2, -5)
+
+[node name="Shop2" parent="WestBlock" unique_id=1855092705 instance=ExtResource("asset_4")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -27, -0.2, 6)
+
+[node name="Shop3" parent="WestBlock" unique_id=154887284 instance=ExtResource("asset_6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -27, -0.2, 17)
+
+[node name="EastBlock" type="Node3D" parent="." unique_id=1820733418]
+
+[node name="Shop0" parent="EastBlock" unique_id=180050925 instance=ExtResource("asset_7")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27, -0.2, -16)
+
+[node name="Shop1" parent="EastBlock" unique_id=1993287375 instance=ExtResource("asset_3")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27, -0.2, -5)
+
+[node name="Shop2" parent="EastBlock" unique_id=1286073742 instance=ExtResource("asset_4")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27, -0.2, 6)
+
+[node name="Shop3" parent="EastBlock" unique_id=1169130293 instance=ExtResource("asset_6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27, -0.2, 17)
+
+[node name="Skyline" type="Node3D" parent="." unique_id=568699655]
+
+[node name="Building0" parent="Skyline" unique_id=19407465 instance=ExtResource("asset_10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -0.2, -30)
+
+[node name="Building1" parent="Skyline" unique_id=1680476470 instance=ExtResource("asset_11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.2, -31)
+
+[node name="Building2" parent="Skyline" unique_id=1098158413 instance=ExtResource("asset_12")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -30, -0.2, 30)
+
+[node name="Building3" parent="Skyline" unique_id=813461543 instance=ExtResource("asset_13")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 30, -0.2, 30)
+
+[node name="Building4" parent="Skyline" unique_id=1282251755 instance=ExtResource("asset_14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -0.2, -40)
+
+[node name="Building5" parent="Skyline" unique_id=612496822 instance=ExtResource("asset_15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.2, -42)
+
+[node name="Building6" parent="Skyline" unique_id=1013016638 instance=ExtResource("asset_16")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -40, -0.2, -9)
+
+[node name="Building7" parent="Skyline" unique_id=395910146 instance=ExtResource("asset_17")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 40, -0.2, 8)
+
+[node name="Building8" parent="Skyline" unique_id=960112873 instance=ExtResource("asset_15")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -11, -0.2, 42)
+
+[node name="Building9" parent="Skyline" unique_id=789700595 instance=ExtResource("asset_14")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 15, -0.2, 41)
+
+[node name="NorthInfill" parent="Skyline" unique_id=1893688144 instance=ExtResource("gap_building")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.2, -49)
+
+[node name="SouthInfill" parent="Skyline" unique_id=124997466 instance=ExtResource("gap_building")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 49)
+
+[node name="WestInfill" parent="Skyline" unique_id=876458433 instance=ExtResource("gap_building")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -49, -0.2, 4)
+
+[node name="EastInfill" parent="Skyline" unique_id=574070320 instance=ExtResource("gap_building")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 49, -0.2, -4)
+
+[node name="EastAlleyEnd" parent="Skyline" unique_id=1209563190 instance=ExtResource("gap_building")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 49, -0.2, -17)
+
+[node name="WestNorthAlleyEnd" parent="Skyline" unique_id=1264435781 instance=ExtResource("gap_building")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -49, -0.2, -5)
+
+[node name="WestSouthAlleyEnd" parent="Skyline" unique_id=1477714415 instance=ExtResource("gap_building")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -49, -0.2, 17)
+
+[node name="Plaza" type="Node3D" parent="." unique_id=357403280]
+
+[node name="Tree0" parent="Plaza" unique_id=598640253 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -8)
+
+[node name="Tree1" parent="Plaza" unique_id=1291383841 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -8)
+
+[node name="Tree2" parent="Plaza" unique_id=1775399655 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 8)
+
+[node name="Tree3" parent="Plaza" unique_id=755525927 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+
+[node name="Tree4" parent="Plaza" unique_id=1482905349 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 0)
+
+[node name="Tree5" parent="Plaza" unique_id=598454123 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0)
+
+[node name="Tree6" parent="Plaza" unique_id=511129974 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 8)
+
+[node name="Tree7" parent="Plaza" unique_id=1887706952 instance=ExtResource("asset_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -8)
+
+[node name="Streetlight0" parent="Plaza" unique_id=1037744902 instance=ExtResource("asset_19")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -9, 0, -6)
+
+[node name="Streetlight1" parent="Plaza" unique_id=620317852 instance=ExtResource("asset_19")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 9, 0, 6)
+
+[node name="Streetlight2" parent="Plaza" unique_id=118596876 instance=ExtResource("asset_19")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6, 0, 9)
+
+[node name="Streetlight3" parent="Plaza" unique_id=1231493873 instance=ExtResource("asset_19")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -9)
+
+[node name="road-straight" parent="Streets/West0"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/West1"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/East0"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/East1"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/North0"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/North1"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/South0"]
+layers = 16
+gi_mode = 1
+
+[node name="road-straight" parent="Streets/South1"]
+layers = 16
+gi_mode = 1
+
+[node name="road-bend" parent="Streets/NW"]
+layers = 16
+gi_mode = 1
+
+[node name="road-bend" parent="Streets/NE"]
+layers = 16
+gi_mode = 1
+
+[node name="road-bend" parent="Streets/SE"]
+layers = 16
+gi_mode = 1
+
+[node name="road-bend" parent="Streets/SW"]
+layers = 16
+gi_mode = 1
+
+[node name="building-a" parent="NorthBlock/Shop0"]
+layers = 16
+gi_mode = 1
+
+[node name="building-c" parent="NorthBlock/Shop1"]
+layers = 16
+gi_mode = 1
+
+[node name="building-h" parent="NorthBlock/Shop2"]
+layers = 16
+gi_mode = 1
+
+[node name="building-f" parent="NorthBlock/Shop3"]
+layers = 16
+gi_mode = 1
+
+[node name="building-d" parent="SouthBlock/Shop0"]
+layers = 16
+gi_mode = 1
+
+[node name="building-b" parent="SouthBlock/Shop1"]
+layers = 16
+gi_mode = 1
+
+[node name="building-g" parent="SouthBlock/Shop2"]
+layers = 16
+gi_mode = 1
+
+[node name="building-h" parent="SouthBlock/Shop3"]
+layers = 16
+gi_mode = 1
+
+[node name="building-d" parent="WestBlock/Shop0"]
+layers = 16
+gi_mode = 1
+
+[node name="building-a" parent="WestBlock/Shop1"]
+layers = 16
+gi_mode = 1
+
+[node name="building-c" parent="WestBlock/Shop2"]
+layers = 16
+gi_mode = 1
+
+[node name="building-f" parent="WestBlock/Shop3"]
+layers = 16
+gi_mode = 1
+
+[node name="building-d" parent="EastBlock/Shop0"]
+layers = 16
+gi_mode = 1
+
+[node name="building-a" parent="EastBlock/Shop1"]
+layers = 16
+gi_mode = 1
+
+[node name="building-c" parent="EastBlock/Shop2"]
+layers = 16
+gi_mode = 1
+
+[node name="building-f" parent="EastBlock/Shop3"]
+layers = 16
+gi_mode = 1
+
+[node name="building-a" parent="Skyline/Building0"]
+layers = 16
+gi_mode = 1
+
+[node name="building-b" parent="Skyline/Building1"]
+layers = 16
+gi_mode = 1
+
+[node name="building-k" parent="Skyline/Building2"]
+layers = 16
+gi_mode = 1
+
+[node name="building-j" parent="Skyline/Building3"]
+layers = 16
+gi_mode = 1
+
+[node name="building-skyscraper-a" parent="Skyline/Building4"]
+layers = 16
+gi_mode = 1
+
+[node name="building-skyscraper-c" parent="Skyline/Building5"]
+layers = 16
+gi_mode = 1
+
+[node name="building-skyscraper-b" parent="Skyline/Building6"]
+layers = 16
+gi_mode = 1
+
+[node name="building-skyscraper-e" parent="Skyline/Building7"]
+layers = 16
+gi_mode = 1
+
+[node name="building-skyscraper-c" parent="Skyline/Building8"]
+layers = 16
+gi_mode = 1
+
+[node name="building-skyscraper-a" parent="Skyline/Building9"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/NorthInfill"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/SouthInfill"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/WestInfill"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/EastInfill"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/EastAlleyEnd"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/WestNorthAlleyEnd"]
+layers = 16
+gi_mode = 1
+
+[node name="low-detail-building-wide-a" parent="Skyline/WestSouthAlleyEnd"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree0"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree1"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree2"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree3"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree4"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree5"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree6"]
+layers = 16
+gi_mode = 1
+
+[node name="tree-small" parent="Plaza/Tree7"]
+layers = 16
+gi_mode = 1
+
+[node name="light-curved" parent="Plaza/Streetlight0"]
+layers = 16
+gi_mode = 1
+
+[node name="light-curved" parent="Plaza/Streetlight1"]
+layers = 16
+gi_mode = 1
+
+[node name="light-curved" parent="Plaza/Streetlight2"]
+layers = 16
+gi_mode = 1
+
+[node name="light-curved" parent="Plaza/Streetlight3"]
+layers = 16
+gi_mode = 1
+
+[editable path="Streets/West0"]
+
+[editable path="Streets/West1"]
+
+[editable path="Streets/East0"]
+
+[editable path="Streets/East1"]
+
+[editable path="Streets/North0"]
+
+[editable path="Streets/North1"]
+
+[editable path="Streets/South0"]
+
+[editable path="Streets/South1"]
+
+[editable path="Streets/NW"]
+
+[editable path="Streets/NE"]
+
+[editable path="Streets/SE"]
+
+[editable path="Streets/SW"]
+
+[editable path="NorthBlock/Shop0"]
+
+[editable path="NorthBlock/Shop1"]
+
+[editable path="NorthBlock/Shop2"]
+
+[editable path="NorthBlock/Shop3"]
+
+[editable path="SouthBlock/Shop0"]
+
+[editable path="SouthBlock/Shop1"]
+
+[editable path="SouthBlock/Shop2"]
+
+[editable path="SouthBlock/Shop3"]
+
+[editable path="WestBlock/Shop0"]
+
+[editable path="WestBlock/Shop1"]
+
+[editable path="WestBlock/Shop2"]
+
+[editable path="WestBlock/Shop3"]
+
+[editable path="EastBlock/Shop0"]
+
+[editable path="EastBlock/Shop1"]
+
+[editable path="EastBlock/Shop2"]
+
+[editable path="EastBlock/Shop3"]
+
+[editable path="Skyline/Building0"]
+
+[editable path="Skyline/Building1"]
+
+[editable path="Skyline/Building2"]
+
+[editable path="Skyline/Building3"]
+
+[editable path="Skyline/Building4"]
+
+[editable path="Skyline/Building5"]
+
+[editable path="Skyline/Building6"]
+
+[editable path="Skyline/Building7"]
+
+[editable path="Skyline/Building8"]
+
+[editable path="Skyline/Building9"]
+
+[editable path="Skyline/NorthInfill"]
+
+[editable path="Skyline/SouthInfill"]
+
+[editable path="Skyline/WestInfill"]
+
+[editable path="Skyline/EastInfill"]
+
+[editable path="Skyline/EastAlleyEnd"]
+
+[editable path="Skyline/WestNorthAlleyEnd"]
+
+[editable path="Skyline/WestSouthAlleyEnd"]
+
+[editable path="Plaza/Tree0"]
+
+[editable path="Plaza/Tree1"]
+
+[editable path="Plaza/Tree2"]
+
+[editable path="Plaza/Tree3"]
+
+[editable path="Plaza/Tree4"]
+
+[editable path="Plaza/Tree5"]
+
+[editable path="Plaza/Tree6"]
+
+[editable path="Plaza/Tree7"]
+
+[editable path="Plaza/Streetlight0"]
+
+[editable path="Plaza/Streetlight1"]
+
+[editable path="Plaza/Streetlight2"]
+
+[editable path="Plaza/Streetlight3"]

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1 1">
+  <!-- Seamless 20 cm rope-grid tile; 8 mm strands at the default shader scale. -->
+  <rect width="1" height="1" fill="black"/>
+  <path d="M 0 0 H 1 M 0 1 H 1 M 0 0 V 1 M 1 0 V 1" fill="none" stroke="white" stroke-width="0.04"/>
+</svg>
