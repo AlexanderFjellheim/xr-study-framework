@@ -11,8 +11,6 @@ func _ready() -> void:
 	$Pedestal/StartButton.enabled = false
 	$Pedestal/CaptureButton.enabled = false
 	$Ball.freeze = true
-	# Cutaway keeps the orbit camera useful outside the enclosed room.
-	$Room.visible = false
 	for node: Node in find_children("*", "CollisionObject3D", true, false):
 		node.collision_layer = 0
 		node.collision_mask = 0

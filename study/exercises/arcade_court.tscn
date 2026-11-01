@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://cmdidnrfwxtd"]
 
 [ext_resource type="Script" uid="uid://gne4p7t2oflm" path="res://addons/xr_study_framework/instrumentation/study_trackable.gd" id="2_oixj4"]
+[ext_resource type="ArrayMesh" uid="uid://bs2fpj3dqs457" path="res://study/exercises/sketchfab/basketball.glb" id="3_1xufm"]
 [ext_resource type="PackedScene" uid="uid://b4qk20w4p00fj" path="res://study/exercises/hoop.tscn" id="5_hoop"]
 [ext_resource type="PackedScene" path="res://study/exercises/arcade_button.tscn" id="6_button"]
 [ext_resource type="PackedScene" uid="uid://8pph1c4i3oow" path="res://study/exercises/court/enclosure.tscn" id="8_enclosure"]
 [ext_resource type="Script" uid="uid://crviekia0ae3v" path="res://study/exercises/basketball.gd" id="11_ball_physics"]
 [ext_resource type="AudioStream" uid="uid://ei75ms6cq8ur" path="res://study/exercises/basketball_bounce.wav" id="12_bounce"]
 [ext_resource type="Script" uid="uid://bojqkpgixp63o" path="res://study/exercises/sphere_grab_point.gd" id="13_grab"]
-[ext_resource type="ArrayMesh" uid="uid://bs2fpj3dqs457" path="res://study/exercises/sketchfab/basketball.glb" id="14_bn2ke"]
 [ext_resource type="Resource" uid="uid://slnmishsamuq" path="res://study/exercises/basketball_grip.tres" id="14_pose"]
 [ext_resource type="LightmapGIData" uid="uid://cu75tyf4ct6gr" path="res://study/exercises/court/city_lighting.lmbake" id="15_3oaf7"]
 [ext_resource type="Script" uid="uid://xrt2pc3rnpd" path="res://addons/godot-xr-development-kit/components/snapping/gxdk_snap_point.gd" id="15_snap_point"]
@@ -145,7 +145,7 @@ script = ExtResource("11_ball_physics")
 
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="Ball" unique_id=638921070]
 transform = Transform3D(4.5, 0, 0, 0, 4.5, 0, 0, 0, 4.5, 0, 0, 0)
-mesh = ExtResource("14_bn2ke")
+mesh = ExtResource("3_1xufm")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ball" unique_id=1983552114]
 shape = SubResource("SphereShape3D_eqywb")
@@ -154,6 +154,7 @@ shape = SubResource("SphereShape3D_eqywb")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.195, -0.015, 0.015)
 script = ExtResource("13_grab")
 right_hand = false
+highlight_mode = 2
 finger_poses = ExtResource("14_pose")
 show_hand = true
 
@@ -161,6 +162,7 @@ show_hand = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.195, -0.015, 0.015)
 script = ExtResource("13_grab")
 left_hand = false
+highlight_mode = 2
 finger_poses = ExtResource("14_pose")
 show_hand = true
 
