@@ -264,7 +264,7 @@ func _pipeline_counts() -> Dictionary:
 
 func _round_marker(phase: String) -> void:
 	var xr := XRServer.find_interface("OpenXR")
-	print("ARCADE_ROUND " + JSON.stringify({
+	var marker := {
 		"batch_id": _batch.get("id", ""), "batch_round": _round_number,
 		"warmup": not _batch.is_empty() and _round_number <= int(_batch.warmup),
 		"phase": phase, "mode": "on" if capture_enabled else "off", "round_id": runtime.trial_id,
@@ -274,4 +274,5 @@ func _round_marker(phase: String) -> void:
 		"refresh_hz": xr.get_display_refresh_rate() if xr and xr.is_initialized() else 0.0,
 		"pipelines": _pipeline_counts(), "ready_pipelines": _ready_pipelines,
 		"recording_dir": runtime.recorder.get_session_dir() if capture_enabled else "",
-	}))
+	}
+	print("ARCADE_ROUND " + JSON.stringify(marker))
