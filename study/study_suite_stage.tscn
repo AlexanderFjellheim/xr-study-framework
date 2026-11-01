@@ -23,13 +23,19 @@ background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 3
 ambient_light_energy = 0.55
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.34, 0.43, 0.55, 1)
+fog_density = 1.0
+fog_depth_begin = 12.0
+fog_depth_end = 65.0
 
 [sub_resource type="StandardMaterial3D" id="FloorMaterial"]
 albedo_color = Color(0.18, 0.2, 0.23, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(8, 0.1, 8)
+size = Vector3(200, 0.1, 200)
 
 [sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_cgnvh"]
 
@@ -74,5 +80,5 @@ script = ExtResource("6_router")
 [node name="StudyRuntime" parent="." unique_id=1865711826 instance=ExtResource("3_runtime")]
 trial_id = "suite_unprepared"
 task_id = "suite"
-experiment_version = "1.3.0-pilot"
+experiment_version = "1.4.1-placement"
 local_player_path = NodePath("../LocalPlayer")

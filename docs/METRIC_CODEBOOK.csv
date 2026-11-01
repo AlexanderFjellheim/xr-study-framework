@@ -39,3 +39,5 @@ data_quality.csv,sample_coverage_ratio,float,ratio,Observed divided by expected 
 suite_completeness.csv,completed,boolean,,At least one technically complete attempt exists for the planned logical trial
 suite_completeness.csv,missing,boolean,,No technically complete attempt exists for the planned logical trial
 suite_completeness.csv,attempt_count,integer,count,Number of original plus retry recordings linked to the logical trial
+seq_ratings.csv,seq_rating,integer,1-7,Required ease response per measured attempt; 1 very difficult and 7 very easy
+seq_completeness.csv,completed,boolean,,Valid response exists for this SEQ-protocol measured attempt

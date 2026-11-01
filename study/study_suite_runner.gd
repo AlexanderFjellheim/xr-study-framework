@@ -27,8 +27,7 @@ enum SuiteState {
 	WAITING_FOR_GUARD,
 	COUNTDOWN,
 	RUNNING,
-	REVIEW,
-	REPLAYING,
+	PRACTICE_COMPLETE,
 	INVALID_RETRY,
 	QUESTIONNAIRE,
 	COMPLETE,
@@ -40,12 +39,9 @@ enum SuiteState {
 @export_group("Session")
 @export_range(1, 999, 1) var participant_number := 1
 @export_enum("Smoke", "Pilot", "Full", "Practice only") var run_mode: int = StudyTrialCatalog.RunMode.SMOKE
-@export var experiment_version := "1.3.0-pilot"
+@export var experiment_version := "1.4.1-placement"
 @export var project_revision := "record-the-project-commit"
 @export var gxdk_revision := "record-the-gxdk-commit"
-## Adds an optional replay/continue screen after Smoke-mode trials. Pilot and
-## Full modes always advance directly so replay cannot affect the protocol.
-@export var offer_replay_after_smoke_trial := true
 @export_group("Scene paths")
 @export var head_path := NodePath("LocalPlayer/XROrigin3D/XRCamera3D")
 @export var left_hand_path := NodePath("LocalPlayer/XROrigin3D/LeftCollisionHand")
@@ -81,9 +77,9 @@ var _state := SuiteState.HOME
 var _countdown_remaining := 0.0
 var _active_condition_id := ""
 var _pending_questionnaire_condition := ""
+var _pending_rating: Dictionary = {}
 var _waiting_instruction := ""
-var _review_condition_id := ""
-var _review_trial_label := ""
+var _introduced_condition := ""
 var _last_completed_session_dir := ""
 var _study_output_root := ""
 var _menu_return_state := SuiteState.HOME
@@ -93,7 +89,6 @@ var _paused_task_mode := Node.PROCESS_MODE_INHERIT
 var _paused_runtime_mode := Node.PROCESS_MODE_INHERIT
 var _paused_guard_mode := Node.PROCESS_MODE_INHERIT
 var _paused_bodies: Array[Dictionary] = []
-var _retry_generation := 0
 var _completion_pending := false
 
 var _inspection_sessions: Array[Dictionary] = []
@@ -131,22 +126,21 @@ func _ready() -> void:
 	suite_panel.resume_requested.connect(_resume)
 	suite_panel.participant_changed.connect(_change_participant)
 	suite_panel.mode_selected.connect(_select_mode)
-	suite_panel.home_requested.connect(show_home)
+	suite_panel.home_requested.connect(_cancel_preparation)
 	suite_panel.continue_requested.connect(_on_continue)
-	suite_panel.replay_requested.connect(_on_replay_requested)
+	suite_panel.screen_changed.connect(confirmation_router.require_release)
+	suite_panel.reposition_requested.connect(_reposition_panel)
 	suite_panel.inspect_requested.connect(_open_inspection_list)
 	suite_panel.inspect_move_requested.connect(_move_inspection_selection)
 	suite_panel.inspect_open_requested.connect(_open_inspection_session)
-	suite_panel.inspect_back_requested.connect(show_home)
 	suite_panel.inspect_pause_requested.connect(_toggle_inspection_pause)
 	suite_panel.inspect_event_requested.connect(_step_inspection_event)
 	suite_panel.inspect_exit_requested.connect(_exit_inspection_session)
-	suite_panel.cancel_preparation_requested.connect(_cancel_preparation)
+	suite_panel.cancel_preparation_requested.connect(_request_home)
 	suite_panel.menu_resume_requested.connect(_resume_menu)
 	suite_panel.questionnaire_submitted.connect(_on_questionnaire_submitted)
 	runtime.task_completed.connect(_on_task_completed)
 	runtime.trial_stopped.connect(_on_trial_stopped)
-	runtime.replay.replay_finished.connect(_on_replay_finished)
 	runtime.trial_invalidated.connect(_on_trial_invalidated)
 	guard.readiness_changed.connect(_on_guard_readiness_changed)
 	suite_panel.control_illustration.configure(_left_hand, _right_hand)
@@ -161,7 +155,7 @@ func _ready() -> void:
 		openxr.user_presence_changed.connect(_on_xr_user_presence_changed)
 	_print_connected_joypads()
 	_install_ui_pointers.call_deferred()
-	_place_panel_in_front(suite_panel_3d, 1.55)
+	_reposition_panel()
 	show_home.call_deferred()
 
 
@@ -191,14 +185,12 @@ func _process(delta: float) -> void:
 		if _inspection_update_seconds >= 0.15:
 			_inspection_update_seconds = 0.0
 			_update_inspection_view()
-	if _state == SuiteState.WAITING_FOR_GUARD and guard.is_ready_for_trial():
-		_begin_countdown()
+	if _state == SuiteState.WAITING_FOR_GUARD:
+		suite_panel.update_readiness(guard.is_ready_for_trial(), guard.get_status_text())
 	elif _state == SuiteState.COUNTDOWN:
 		if not guard.is_ready_for_trial():
 			_state = SuiteState.WAITING_FOR_GUARD
-			suite_panel.show_waiting(
-				guard.get_status_text(), _waiting_instruction, _plan_index, _plan.size()
-			)
+			_show_preparation()
 			return
 		var previous_second := int(ceil(_countdown_remaining))
 		_countdown_remaining -= delta
@@ -275,15 +267,25 @@ func _record_xr_boundary(event_name: String) -> void:
 
 
 func _refresh_xr_panel() -> void:
-	# Camera transforms update after the runtime signal and GXDK's rig reset.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if is_inside_tree() and _xr_focused and suite_panel_3d.visible:
-		_place_panel_in_front(suite_panel_3d, 1.55)
+		_reposition_panel()
+
+
+func _reposition_panel() -> void:
+	_place_panel_in_front(suite_panel_3d, 1.55)
+
+
+func _request_home() -> void:
+	if runtime.is_recording():
+		suite_panel.confirm_home()
+	else:
+		_cancel_preparation()
 
 
 func show_home() -> void:
-	_retry_generation += 1
+	_introduced_condition = ""
 	_select_data_root()
 	_state = SuiteState.HOME
 	guard.disarm()
@@ -293,7 +295,6 @@ func show_home() -> void:
 	_set_guard_warning("")
 	confirmation_router.set_condition(CONDITIONS["controller_only_v1"] as StudyConditionDefinition)
 	confirmation_router.set_enabled(true)
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
 	suite_panel.show_home(
 		_participant_id(),
@@ -318,14 +319,17 @@ func _start_new() -> void:
 	runtime.participant_id = _participant_id()
 	_plan = StudyTrialCatalog.build_plan(participant_number, run_mode)
 	_plan_index = 0
+	_introduced_condition = ""
 	_invalid_attempts.clear()
 	_attempt_numbers.clear()
 	_pending_questionnaire_condition = ""
+	_pending_rating.clear()
 	_write_suite_state()
 	_prepare_condition()
 
 
 func _resume() -> void:
+	_introduced_condition = ""
 	if not _load_suite_state():
 		show_home()
 		return
@@ -364,8 +368,12 @@ func _on_continue() -> void:
 		show_home()
 	elif _state == SuiteState.CONDITION_SETUP:
 		_prepare_trial()
-	elif _state == SuiteState.REVIEW:
-		_continue_after_review()
+	elif _state == SuiteState.WAITING_FOR_GUARD and guard.is_ready_for_trial():
+		_begin_countdown()
+	elif _state == SuiteState.PRACTICE_COMPLETE:
+		_prepare_condition()
+	elif _state == SuiteState.INVALID_RETRY:
+		_prepare_trial()
 
 
 func _cancel_preparation() -> void:
@@ -398,8 +406,6 @@ func _toggle_menu(reason := "menu_opened") -> void:
 	_menu_restart_trial = _state == SuiteState.RUNNING and not bool(_plan[_plan_index]["practice"])
 	if _menu_restart_trial:
 		runtime.invalidate_trial(reason)
-	# Cancel any scheduled retry, including one created by invalidation above.
-	_retry_generation += 1
 	if _menu_return_state == SuiteState.RUNNING and not _menu_restart_trial:
 		runtime.record_event(&"practice_paused", {})
 	_release_held_objects()
@@ -424,7 +430,6 @@ func _toggle_menu(reason := "menu_opened") -> void:
 	_set_pointer_enabled(true)
 	confirmation_router.set_enabled(true)
 	_set_guard_warning("")
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
 	suite_panel.show_menu(_menu_restart_trial, _menu_return_state == SuiteState.RUNNING, condition_controller.active_condition.input_mode)
 	print("Study menu opened: previous=", _menu_return_state, " restart=", _menu_restart_trial)
@@ -454,9 +459,11 @@ func _resume_menu() -> void:
 		return
 	_restore_menu_task()
 	_state = _menu_return_state
-	if _menu_restart_trial or _state == SuiteState.INVALID_RETRY:
+	if not _pending_rating.is_empty():
+		_show_questionnaire(_pending_questionnaire_condition)
+	elif _menu_restart_trial or _state == SuiteState.INVALID_RETRY:
 		_prepare_trial()
-	elif _state in [SuiteState.RUNNING, SuiteState.REPLAYING, SuiteState.INSPECT_VIEW]:
+	elif _state in [SuiteState.RUNNING, SuiteState.INSPECT_VIEW]:
 		_set_suite_panel_active(_state == SuiteState.INSPECT_VIEW)
 		_set_current_task_active(true)
 		if _state == SuiteState.RUNNING:
@@ -472,10 +479,16 @@ func _resume_menu() -> void:
 		_open_inspection_list()
 	elif _state == SuiteState.QUESTIONNAIRE:
 		_show_questionnaire(_pending_questionnaire_condition)
-	elif _state == SuiteState.REVIEW:
-		_show_review("Trial saved. Replay or continue.")
+	elif _state == SuiteState.PRACTICE_COMPLETE:
+		suite_panel.show_practice_complete(_plan_index, _plan.size())
+	elif _state in [SuiteState.WAITING_FOR_GUARD, SuiteState.COUNTDOWN]:
+		_state = SuiteState.WAITING_FOR_GUARD
+		_show_preparation()
 	elif _state == SuiteState.COMPLETE:
 		_show_complete()
+	elif _state == SuiteState.CONDITION_SETUP:
+		_introduced_condition = ""
+		_prepare_condition()
 	else:
 		_prepare_condition()
 
@@ -494,9 +507,12 @@ func _prepare_condition() -> void:
 	_set_pointer_enabled(true)
 	_set_start_marker_visible(false)
 	_clear_task()
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
 	_state = SuiteState.CONDITION_SETUP
+	if _introduced_condition == _active_condition_id:
+		_prepare_trial()
+		return
+	_introduced_condition = _active_condition_id
 	suite_panel.control_illustration.mode = condition.input_mode
 	suite_panel.show_condition(
 		condition.display_name,
@@ -524,19 +540,23 @@ func _prepare_trial() -> void:
 		profile = StudyTrialGuard.SpatialProfile.PANEL_TASK
 		_place_start_marker(_current_task)
 		_set_start_marker_visible(true)
-		_waiting_instruction = "Stand on the blue marker. Locomotion remains available, but leaving the test position invalidates and restarts this trial."
+		_waiting_instruction = "Stand on the blue marker and stay there while you complete the task.\n" + _task_instruction(task_id)
 	else:
 		_set_start_marker_visible(false)
-		_waiting_instruction = "Move each shape to its matching target. Walk or use the movement controls; use either hand."
+		_waiting_instruction = _task_instruction(task_id)
 	guard.arm(CONDITIONS[_active_condition_id] as StudyConditionDefinition, profile)
 	confirmation_router.set_enabled(true)
 	_set_pointer_enabled(true)
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
 	_state = SuiteState.WAITING_FOR_GUARD
-	suite_panel.show_waiting(
-		guard.get_status_text(), _waiting_instruction, _plan_index, _plan.size()
-	)
+	_show_preparation()
+
+
+func _show_preparation() -> void:
+	var condition := CONDITIONS[_active_condition_id] as StudyConditionDefinition
+	suite_panel.control_illustration.mode = condition.input_mode
+	suite_panel.show_preparation(_trial_label(), condition.display_name, _waiting_instruction, _plan_index, _plan.size())
+	suite_panel.update_readiness(guard.is_ready_for_trial(), guard.get_status_text())
 
 
 func _begin_countdown() -> void:
@@ -572,7 +592,6 @@ func _start_current_trial() -> void:
 		_state = SuiteState.WAITING_FOR_GUARD
 		_set_current_task_active(false)
 		_set_pointer_enabled(true)
-		_place_panel_in_front(suite_panel_3d, 1.55)
 		_set_suite_panel_active(true)
 		suite_panel.show_waiting("Trial preflight failed; see the Godot log.",
 			"Cancel preparation, correct the configuration, then Resume this plan.",
@@ -595,53 +614,18 @@ func _finish_success() -> void:
 	_set_guard_warning("")
 	_set_start_marker_visible(false)
 	guard.disarm()
-	_review_condition_id = String(_plan[_plan_index]["condition_id"])
-	_review_trial_label = _trial_label()
+	_queue_ease_rating("completed", _last_completed_session_dir)
 	_plan_index += 1
-	if run_mode != StudyTrialCatalog.RunMode.PRACTICE_ONLY and (_plan_index >= _plan.size() or String(_plan[_plan_index]["condition_id"]) != _review_condition_id):
-		_pending_questionnaire_condition = _review_condition_id
 	_write_suite_state()
 	_set_current_task_active(false)
-	if offer_replay_after_smoke_trial and run_mode == StudyTrialCatalog.RunMode.SMOKE:
-		_show_review("Replay is a visualization only; it does not alter the saved trial.")
+	if not _pending_rating.is_empty():
+		_show_questionnaire(_pending_questionnaire_condition)
 	else:
-		_advance_after_completed_trial()
-
-
-func _show_review(message: String) -> void:
-	_state = SuiteState.REVIEW
-	confirmation_router.set_enabled(true)
-	_set_pointer_enabled(true)
-	_place_panel_in_front(suite_panel_3d, 1.55)
-	_set_suite_panel_active(true)
-	suite_panel.show_review(_review_trial_label, message, _plan_index, _plan.size())
-
-
-func _on_replay_requested() -> void:
-	if _state != SuiteState.REVIEW:
-		return
-	if _last_completed_session_dir.is_empty():
-		_show_review("Replay unavailable: the completed recording path was not captured.")
-		return
-
-	_state = SuiteState.REPLAYING
-	confirmation_router.set_enabled(true)
-	_set_pointer_enabled(true)
-	_set_suite_panel_active(false)
-	_set_current_task_active(true)
-	if _current_task is StudyUIPanel3D:
-		(_current_task as StudyUIPanel3D).show_for_inspection()
-	runtime.replay.trackable_root = _current_task
-	if not runtime.replay_session(_last_completed_session_dir):
-		_set_current_task_active(false)
-		_show_review("Replay could not start. The saved trial is unchanged.")
-
-
-func _on_replay_finished() -> void:
-	if _state != SuiteState.REPLAYING:
-		return
-	_set_current_task_active(false)
-	_show_review("Replay finished. Replay again or continue to the next trial.")
+		_state = SuiteState.PRACTICE_COMPLETE
+		_set_suite_panel_active(true)
+		confirmation_router.set_enabled(true)
+		_set_pointer_enabled(true)
+		suite_panel.show_practice_complete(_plan_index, _plan.size())
 
 
 func _open_inspection_list() -> void:
@@ -658,7 +642,6 @@ func _open_inspection_list() -> void:
 func _show_inspection_list() -> void:
 	_set_suite_panel_active(true)
 	_set_pointer_enabled(true)
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	if _inspection_sessions.is_empty():
 		suite_panel.show_inspection_list(0, 0,
 			"Copy Quest attempt folders into user://study_inspection_import, or record a trial here.", false)
@@ -791,7 +774,6 @@ func _array_to_vector3(value: Variant) -> Vector3:
 
 
 func _place_inspection_panel() -> void:
-	_place_panel_in_front(suite_panel_3d, 1.20)
 	suite_panel_3d.global_position += _head.global_basis.x * 0.88
 	suite_panel_3d.look_at(_head.global_position, Vector3.UP, true)
 
@@ -846,21 +828,6 @@ func _exit_inspection_session() -> void:
 	_show_inspection_list()
 
 
-func _continue_after_review() -> void:
-	_advance_after_completed_trial()
-
-
-func _advance_after_completed_trial() -> void:
-	_clear_task()
-	if _plan_index >= _plan.size() or String(_plan[_plan_index]["condition_id"]) != _review_condition_id:
-		if run_mode == StudyTrialCatalog.RunMode.PRACTICE_ONLY:
-			_prepare_condition()
-		else:
-			_show_questionnaire(_review_condition_id)
-	else:
-		_prepare_condition()
-
-
 func _on_trial_stopped(session_dir: String) -> void:
 	_last_completed_session_dir = session_dir
 
@@ -872,6 +839,7 @@ func _on_trial_invalidated(reason: String, _details: Dictionary) -> void:
 	var trial_id := String(_plan[_plan_index]["trial_id"])
 	var attempt_key := _trial_attempt_key(String(_plan[_plan_index]["condition_id"]), trial_id)
 	_invalid_attempts[attempt_key] = int(_invalid_attempts.get(attempt_key, 0)) + 1
+	_queue_ease_rating("invalid", runtime.recorder.get_session_dir())
 	_write_suite_state()
 	_release_held_objects()
 	confirmation_router.set_enabled(false)
@@ -879,18 +847,13 @@ func _on_trial_invalidated(reason: String, _details: Dictionary) -> void:
 	_set_guard_warning("")
 	_set_start_marker_visible(false)
 	_set_current_task_active(false)
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
 	confirmation_router.set_enabled(true)
 	_set_pointer_enabled(true)
-	suite_panel.show_invalid(reason.replace("_", " "), _plan_index, _plan.size())
-	_retry_after_delay.call_deferred(_retry_generation)
-
-
-func _retry_after_delay(generation: int) -> void:
-	await get_tree().create_timer(2.0).timeout
-	if _state == SuiteState.INVALID_RETRY and generation == _retry_generation:
-		_prepare_trial()
+	if not _pending_rating.is_empty():
+		_show_questionnaire(_pending_questionnaire_condition)
+	else:
+		suite_panel.show_invalid("Check your controls and position, then try again.", _plan_index, _plan.size())
 
 
 func _show_questionnaire(condition_id: String) -> void:
@@ -905,9 +868,11 @@ func _show_questionnaire(condition_id: String) -> void:
 	confirmation_router.set_enabled(true)
 	_set_pointer_enabled(true)
 	_set_start_marker_visible(false)
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
-	suite_panel.show_questionnaire(condition.display_name, _plan_index, _plan.size(), _participant_id() + ":" + condition_id)
+	suite_panel.show_questionnaire(condition.display_name, _plan_index, _plan.size(), String(_pending_rating.get("session_dir", "")), _task_name(String(_pending_rating.get("task_id", ""))), _pending_rating.get("outcome") == "invalid")
+	if _pending_rating.get("outcome") == "invalid":
+		suite_panel.details.text = "Take a moment, then rate this attempt before trying again."
+		suite_panel.details.show()
 
 
 func _on_questionnaire_submitted(values: Dictionary) -> void:
@@ -918,11 +883,9 @@ func _on_questionnaire_submitted(values: Dictionary) -> void:
 		return
 	suite_panel.reset_questionnaire()
 	_pending_questionnaire_condition = ""
+	_pending_rating.clear()
 	_write_suite_state()
-	if _plan_index >= _plan.size():
-		_show_complete()
-	else:
-		_prepare_condition()
+	_prepare_condition()
 
 
 func _show_complete() -> void:
@@ -932,7 +895,6 @@ func _show_complete() -> void:
 	confirmation_router.set_enabled(true)
 	_set_pointer_enabled(true)
 	_set_start_marker_visible(false)
-	_place_panel_in_front(suite_panel_3d, 1.55)
 	_set_suite_panel_active(true)
 	suite_panel.show_complete(_participant_id(), _plan.size())
 
@@ -995,6 +957,9 @@ func _place_panel_in_front(panel: Node3D, distance: float) -> void:
 
 
 func _set_suite_panel_active(active: bool) -> void:
+	if active and not suite_panel.visible:
+		_reposition_panel()
+	suite_panel.visible = active
 	if is_instance_valid(suite_panel_3d):
 		suite_panel_3d.set_active(active)
 
@@ -1006,6 +971,9 @@ func _set_current_task_active(active: bool) -> void:
 		(_current_task as StudyUIPanel3D).set_active(active)
 	else:
 		_current_task.visible = active
+		# CollisionObject3D defaults to DISABLE_MODE_REMOVE: hidden tasks
+		# leave the physics world while retained GXDK references clear.
+		_current_task.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 
 
 func _clear_task() -> void:
@@ -1106,7 +1074,7 @@ func _set_guard_warning(message: String) -> void:
 
 func _on_guard_readiness_changed(_is_input_ready: bool, message: String) -> void:
 	if _state == SuiteState.WAITING_FOR_GUARD:
-		suite_panel.show_waiting(message, _waiting_instruction, _plan_index, _plan.size())
+		suite_panel.update_readiness(guard.is_ready_for_trial(), message)
 	elif _state == SuiteState.RUNNING:
 		_set_guard_warning("" if message.begins_with("Input verified") else message)
 
@@ -1118,7 +1086,7 @@ func _condition_instructions(condition: StudyConditionDefinition) -> String:
 			return "Try pinching the button and dragging the slider with either hand.\nSwipe with the thumb as shown below. Turning is %s." % turning
 		StudyConditionDefinition.InputMode.HANDS_WITH_FINGER_JOYSTICK:
 			return "Try the joystick button with the left pointer; pinch with the right.\nHold to drag. Right-hand sideways swipes turn %s." % turning
-	return "Trigger or X/A: select with that hand. Turning is %s.\nLeft Menu: pause and controls. Movement remains available." % turning
+	return "Use either trigger or X/A to select. Turn %s with the right stick.\nTry selecting the button and moving the slider below." % turning
 
 
 func _place_start_marker(task: Node3D) -> void:
@@ -1175,9 +1143,19 @@ func _trial_label() -> String:
 	if _plan_index >= _plan.size():
 		return "Complete"
 	var entry := _plan[_plan_index]
-	var prefix := "Practice" if bool(entry["practice"]) else "Measured"
-	var task_name := {"pointing": "Point at the targets", "slider": "Move the slider", "grab_place": "Move and place objects"}
-	return "%s • %s" % [prefix, task_name.get(String(entry["task_id"]), "Task")]
+	return ("Practice: " if bool(entry["practice"]) else "") + _task_name(String(entry["task_id"]))
+
+
+func _task_name(task_id: String) -> String:
+	return {"pointing": "Point at the targets", "slider": "Move the slider", "grab_place": "Move and place objects"}.get(task_id, "Task")
+
+
+func _task_instruction(task_id: String) -> String:
+	return {
+		"pointing": "Select each highlighted circle as it appears.",
+		"slider": "Drag the slider into the highlighted target area.",
+		"grab_place": "Pick up each shape and place it in its matching target. Use either hand and move around as needed.",
+	}.get(task_id, "Follow the task instructions.")
 
 
 func _participant_id() -> String:
@@ -1196,7 +1174,7 @@ func _has_saved_state() -> bool:
 	var saved := _read_saved_state()
 	return (
 		not saved.is_empty()
-		and int(saved.get("schema_version", 0)) == 2
+		and int(saved.get("schema_version", 0)) == 3
 		and String(saved.get("experiment_version", "")) == experiment_version
 	)
 
@@ -1205,7 +1183,7 @@ func _saved_progress_summary() -> String:
 	var saved := _read_saved_state()
 	if saved.is_empty():
 		return "No saved plan for this participant."
-	if int(saved.get("schema_version", 0)) != 2 or String(saved.get("experiment_version", "")) != experiment_version:
+	if int(saved.get("schema_version", 0)) != 3 or String(saved.get("experiment_version", "")) != experiment_version:
 		return "An earlier suite plan exists. Use Start new for the %s protocol." % experiment_version
 	var completed := int(saved.get("plan_index", 0))
 	var total := int(saved.get("planned_trial_count", 0))
@@ -1216,7 +1194,7 @@ func _saved_progress_summary() -> String:
 		invalid_count += int(invalid[key])
 	var suffix := ""
 	if not pending_questionnaire.is_empty():
-		suffix = " Workload questionnaire pending."
+		suffix = " Task ease rating pending."
 	return "Saved progress: %d / %d completed; %d invalid attempts retained.%s" % [completed, total, invalid_count, suffix]
 
 
@@ -1238,7 +1216,7 @@ func _write_suite_state() -> void:
 		push_error("Could not save suite progress: %s" % FileAccess.get_open_error())
 		return
 	file.store_string(JSON.stringify({
-		"schema_version": 2,
+		"schema_version": 3,
 		"experiment_version": experiment_version,
 		"participant_id": _participant_id(),
 		"run_mode": run_mode,
@@ -1248,6 +1226,7 @@ func _write_suite_state() -> void:
 		"invalid_attempts": _invalid_attempts,
 		"attempt_numbers": _attempt_numbers,
 		"pending_questionnaire_condition": _pending_questionnaire_condition,
+		"pending_rating": _pending_rating,
 		"plan": _plan,
 	}, "\t"))
 
@@ -1260,7 +1239,7 @@ func _load_suite_state() -> bool:
 	if not parsed is Dictionary:
 		return false
 	var saved := parsed as Dictionary
-	if int(saved.get("schema_version", 0)) != 2:
+	if int(saved.get("schema_version", 0)) != 3:
 		return false
 	if String(saved.get("experiment_version", "")) != experiment_version:
 		return false
@@ -1269,6 +1248,7 @@ func _load_suite_state() -> bool:
 	_invalid_attempts = saved.get("invalid_attempts", {})
 	_attempt_numbers = saved.get("attempt_numbers", {})
 	_pending_questionnaire_condition = String(saved.get("pending_questionnaire_condition", ""))
+	_pending_rating = saved.get("pending_rating", {})
 	_plan.clear()
 	for item: Variant in saved.get("plan", []):
 		if item is Dictionary:
@@ -1280,43 +1260,38 @@ func _load_suite_state() -> bool:
 	return not _plan.is_empty()
 
 
+func _queue_ease_rating(outcome: String, session_dir: String) -> void:
+	var entry: Dictionary = _plan[_plan_index]
+	if bool(entry["practice"]) or session_dir.is_empty():
+		return
+	_pending_questionnaire_condition = String(entry["condition_id"])
+	_pending_rating = {
+		"schema_version": 1, "instrument": "SEQ", "participant_id": _participant_id(),
+		"condition_id": entry["condition_id"], "trial_id": runtime.trial_id,
+		"task_id": entry["task_id"], "outcome": outcome, "session_dir": session_dir,
+	}
+
+
 func _write_questionnaire(condition_id: String, values: Dictionary) -> bool:
-	var path := runtime.recorder.output_root.path_join("questionnaires.csv")
-	var exists := FileAccess.file_exists(path)
-	if exists:
-		var existing := FileAccess.open(path, FileAccess.READ)
-		if not existing:
-			return false
-		while not existing.eof_reached():
-			var row := existing.get_csv_line()
-			if row.size() == 11 and row[0] == _participant_id() and row[1] == condition_id:
-				# A crash after the CSV write but before suite-state update should
-				# not create a second questionnaire for the same block on Resume.
-				return true
-	var file := FileAccess.open(path, FileAccess.READ_WRITE if exists else FileAccess.WRITE)
-	if not file:
-		push_error("Could not write questionnaire CSV: %s" % FileAccess.get_open_error())
+	var rating := float(values.get("seq_rating", 0))
+	if not is_finite(rating) or rating != floor(rating) or rating < 1 or rating > 7 or _pending_rating.is_empty():
 		return false
-	if exists:
-		file.seek_end()
-	else:
-		file.store_csv_line(PackedStringArray([
-			"participant_id", "condition_id", "mental_demand", "physical_demand",
-			"temporal_demand", "performance", "effort", "frustration",
-			"raw_tlx_mean", "borg_cr10", "created_unix_time",
-		]))
-	var tlx_mean := (
-		float(values["mental_demand"]) + float(values["physical_demand"]) +
-		float(values["temporal_demand"]) + float(values["performance"]) +
-		float(values["effort"]) + float(values["frustration"])
-	) / 6.0
-	file.store_csv_line(PackedStringArray([
-		_participant_id(), condition_id,
-		str(values["mental_demand"]), str(values["physical_demand"]),
-		str(values["temporal_demand"]), str(values["performance"]),
-		str(values["effort"]), str(values["frustration"]),
-		str(tlx_mean), str(values["borg_cr10"]), str(Time.get_unix_time_from_system()),
-	]))
+	if condition_id != String(_pending_rating["condition_id"]):
+		return false
+	var path := String(_pending_rating["session_dir"]).path_join("seq_rating.json")
+	# An attempt owns one response. Resume after a successful write is idempotent.
+	if FileAccess.file_exists(path):
+		var existing: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if existing is Dictionary and existing.get("instrument") == "SEQ" and int(existing.get("seq_rating", 0)) in range(1, 8):
+			return true
+	var response := _pending_rating.duplicate()
+	response.erase("session_dir")
+	response["seq_rating"] = int(rating)
+	response["created_unix_time"] = Time.get_unix_time_from_system()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return false
+	file.store_string(JSON.stringify(response, "\t"))
 	file.flush()
 	return file.get_error() == OK
 
@@ -1335,8 +1310,8 @@ func get_trial_metadata() -> Dictionary:
 	var attempt_key := _trial_attempt_key(String(entry["condition_id"]), String(entry["trial_id"]))
 	return {
 		"run_mode": StudyTrialCatalog.mode_name(run_mode),
-		"introduction_version": 3,
-		"ui_interaction_version": 5,
+		"introduction_version": 4,
+		"ui_interaction_version": 6,
 		"menu_policy": "practice_resume_measured_restart",
 		"xr_origin_policy": "stage_runtime_floor_v3",
 		"xr_interruption_policy": "pause_practice_invalidate_measured",
@@ -1345,6 +1320,7 @@ func get_trial_metadata() -> Dictionary:
 		"plan_index": _plan_index,
 		"planned_trial_count": _plan.size(),
 		"practice": bool(entry["practice"]),
+		"post_attempt_rating": "SEQ" if not bool(entry["practice"]) else "none",
 		"variant_id": String(entry["variant_id"]),
 		"repetition": int(entry["repetition"]),
 		"task_configuration": entry["configuration"],

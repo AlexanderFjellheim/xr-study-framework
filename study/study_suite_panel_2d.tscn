@@ -10,6 +10,8 @@
 [ext_resource type="Theme" path="res://study/study_theme.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://study/study_control_illustration.tscn" id="guide"]
 
+[ext_resource type="Texture2D" path="res://study/assets/home.svg" id="home_icon"]
+
 [sub_resource type="ButtonGroup" id="ModeGroup"]
 
 [sub_resource type="Gradient" id="Gradient_glass"]
@@ -63,7 +65,35 @@ theme_override_constants/margin_bottom = 28
 [node name="VBox" type="VBoxContainer" parent="Panel/Margin" unique_id=537852363]
 layout_mode = 2
 theme_override_constants/separation = 12
-alignment = 1
+alignment = 0
+
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="CancelPreparation" type="Button" parent="Panel/Margin/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Home"
+icon = ExtResource("home_icon")
+theme_type_variation = &"NavigationButton"
+
+[node name="Progress" type="ProgressBar" parent="Panel/Margin/VBox/Header" unique_id=2099593241]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+show_percentage = false
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Header/Progress" unique_id=748449683]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Title" type="Label" parent="Panel/Margin/VBox" unique_id=836046927]
 unique_name_in_owner = true
@@ -84,9 +114,23 @@ autowrap_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_alignment = 1
-vertical_alignment = 1
+horizontal_alignment = 0
+vertical_alignment = 0
 autowrap_mode = 2
+
+[node name="Readiness" type="Label" parent="Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+autowrap_mode = 2
+
+[node name="Controls" type="Button" parent="Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_horizontal = 0
+theme_type_variation = &"NavigationButton"
+text = "Controls"
 
 [node name="GuideTabs" type="HBoxContainer" parent="Panel/Margin/VBox"]
 unique_name_in_owner = true
@@ -127,22 +171,6 @@ layout_mode = 2
 custom_minimum_size = Vector2(300, 44)
 value = 50.0
 
-[node name="Progress" type="ProgressBar" parent="Panel/Margin/VBox" unique_id=2099593241]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
-layout_mode = 2
-show_percentage = false
-
-[node name="Label" type="Label" parent="Panel/Margin/VBox/Progress" unique_id=748449683]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="HomeButtons" type="HBoxContainer" parent="Panel/Margin/VBox" unique_id=725813063]
 unique_name_in_owner = true
 layout_mode = 2
@@ -153,39 +181,27 @@ alignment = 1
 
 
 [node name="Start" type="Button" parent="Panel/Margin/VBox/HomeButtons" unique_id=1625611971]
+theme_type_variation = &"PrimaryButton"
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(220, 60)
 unique_name_in_owner = true
 layout_mode = 2
 text = "Start new"
 
 [node name="Resume" type="Button" parent="Panel/Margin/VBox/HomeButtons" unique_id=570037704]
+theme_type_variation = &"PrimaryButton"
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(220, 60)
 unique_name_in_owner = true
 layout_mode = 2
 text = "Resume"
 
 
 [node name="Continue" type="Button" parent="Panel/Margin/VBox" unique_id=532965290]
+theme_type_variation = &"PrimaryButton"
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(220, 60)
 unique_name_in_owner = true
-layout_mode = 2
-text = "Continue"
-
-[node name="CancelPreparation" type="Button" parent="Panel/Margin/VBox"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-text = "Return to main menu"
-
-[node name="ReviewButtons" type="HBoxContainer" parent="Panel/Margin/VBox" unique_id=1195538962]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="Replay" type="Button" parent="Panel/Margin/VBox/ReviewButtons" unique_id=206697507]
-layout_mode = 2
-text = "Replay trial"
-
-[node name="Continue" type="Button" parent="Panel/Margin/VBox/ReviewButtons" unique_id=2105508912]
 layout_mode = 2
 text = "Continue"
 
@@ -207,10 +223,6 @@ text = "Next"
 [node name="Open" type="Button" parent="Panel/Margin/VBox/InspectListButtons"]
 layout_mode = 2
 text = "Open attempt"
-
-[node name="Back" type="Button" parent="Panel/Margin/VBox/InspectListButtons"]
-layout_mode = 2
-text = "Home"
 
 [node name="InspectViewButtons" type="HBoxContainer" parent="Panel/Margin/VBox"]
 unique_name_in_owner = true
@@ -238,94 +250,105 @@ text = "Back to list"
 [node name="Questionnaire" type="VBoxContainer" parent="Panel/Margin/VBox" unique_id=998926066]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 5
+size_flags_vertical = 3
+theme_override_constants/separation = 20
 
-[node name="Mental" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=903816315]
-custom_minimum_size = Vector2(0, 42)
+[node name="Question" type="Label" parent="Panel/Margin/VBox/Questionnaire"]
 layout_mode = 2
-step = 5.0
-value = 50.0
+custom_minimum_size = Vector2(0, 100)
+theme_override_font_sizes/font_size = 28
+text = "Overall, how difficult or easy was this task to complete using these controls?"
+autowrap_mode = 2
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Mental" unique_id=813263239]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Physical" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=1380591277]
-custom_minimum_size = Vector2(0, 42)
+[node name="Choices" type="HBoxContainer" parent="Panel/Margin/VBox/Questionnaire"]
 layout_mode = 2
-step = 5.0
-value = 50.0
+alignment = 1
+theme_override_constants/separation = 12
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Physical" unique_id=2079296866]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Temporal" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=262383236]
-custom_minimum_size = Vector2(0, 42)
+[node name="Rating1" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
 layout_mode = 2
-step = 5.0
-value = 50.0
+toggle_mode = true
+text = "1"
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Temporal" unique_id=1122175997]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Performance" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=1200221550]
-custom_minimum_size = Vector2(0, 42)
+[node name="Rating2" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
 layout_mode = 2
-step = 5.0
-value = 50.0
+toggle_mode = true
+text = "2"
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Performance" unique_id=1833235109]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Effort" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=642439782]
-custom_minimum_size = Vector2(0, 42)
+[node name="Rating3" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
 layout_mode = 2
-step = 5.0
-value = 50.0
+toggle_mode = true
+text = "3"
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Effort" unique_id=188387926]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Frustration" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=1207005642]
-custom_minimum_size = Vector2(0, 42)
+[node name="Rating4" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
 layout_mode = 2
-step = 5.0
-value = 50.0
+toggle_mode = true
+text = "4"
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Frustration" unique_id=980867980]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Borg" type="HSlider" parent="Panel/Margin/VBox/Questionnaire" unique_id=310904424]
-custom_minimum_size = Vector2(0, 42)
+[node name="Rating5" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
 layout_mode = 2
-max_value = 10.0
-value = 3.0
+toggle_mode = true
+text = "5"
 
-[node name="Value" type="Label" parent="Panel/Margin/VBox/Questionnaire/Borg" unique_id=1232593138]
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Submit" type="Button" parent="Panel/Margin/VBox/Questionnaire" unique_id=1659971126]
+[node name="Rating6" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
 layout_mode = 2
-text = "Submit workload"
+toggle_mode = true
+text = "6"
+
+[node name="Rating7" type="Button" parent="Panel/Margin/VBox/Questionnaire/Choices"]
+custom_minimum_size = Vector2(76, 68)
+size_flags_horizontal = 3
+layout_mode = 2
+toggle_mode = true
+text = "7"
+
+[node name="Anchors" type="HBoxContainer" parent="Panel/Margin/VBox/Questionnaire"]
+layout_mode = 2
+
+[node name="Difficult" type="Label" parent="Panel/Margin/VBox/Questionnaire/Anchors"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Very difficult"
+
+[node name="Easy" type="Label" parent="Panel/Margin/VBox/Questionnaire/Anchors"]
+layout_mode = 2
+text = "Very easy"
+
+[node name="Space" type="Control" parent="Panel/Margin/VBox/Questionnaire"]
+layout_mode = 2
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 64)
+
+[node name="Submit" type="Button" parent="Panel/Margin/VBox/Questionnaire"]
+layout_mode = 2
+disabled = true
+text = "Continue"
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(240, 64)
+theme_type_variation = &"PrimaryButton"
+
 [node name="HomeTools" type="HBoxContainer" parent="Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 12
 
-[node name="Inspect" type="Button" parent="Panel/Margin/VBox/HomeTools"]
-layout_mode = 2
-text = "Review saved attempts"
-
 [node name="Setup" type="Button" parent="Panel/Margin/VBox/HomeTools"]
 layout_mode = 2
-text = "Session setup"
+text = "Researcher tools"
+theme_type_variation = &"NavigationButton"
 
 [node name="SessionOptions" type="VBoxContainer" parent="Panel/Margin/VBox"]
 unique_name_in_owner = true
@@ -380,9 +403,19 @@ toggle_mode = true
 button_group = SubResource("ModeGroup")
 size_flags_horizontal = 3
 
+[node name="Inspect" type="Button" parent="Panel/Margin/VBox/SessionOptions"]
+layout_mode = 2
+text = "Review saved attempts"
+
+[node name="NewSession" type="Button" parent="Panel/Margin/VBox/SessionOptions"]
+layout_mode = 2
+text = "Begin new session"
+theme_type_variation = &"PrimaryButton"
+
 [node name="Done" type="Button" parent="Panel/Margin/VBox/SessionOptions"]
 layout_mode = 2
-text = "Done · Back to welcome"
+text = "Back"
+theme_type_variation = &"NavigationButton"
 
 [node name="MenuButtons" type="HBoxContainer" parent="Panel/Margin/VBox"]
 unique_name_in_owner = true
@@ -391,12 +424,48 @@ visible = false
 alignment = 1
 
 [node name="Continue" type="Button" parent="Panel/Margin/VBox/MenuButtons"]
+theme_type_variation = &"PrimaryButton"
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(220, 60)
 layout_mode = 2
 text = "Continue"
 
 [node name="Controls" type="Button" parent="Panel/Margin/VBox/MenuButtons"]
 layout_mode = 2
 text = "Controls"
+
+[node name="Reposition" type="Button" parent="Panel/Margin/VBox/MenuButtons"]
+layout_mode = 2
+text = "Reposition panel"
+theme_type_variation = &"NavigationButton"
+
+[node name="HomeConfirmation" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Center" type="CenterContainer" parent="HomeConfirmation"]
+layout_mode = 2
+
+[node name="Content" type="VBoxContainer" parent="HomeConfirmation/Center"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Message" type="Label" parent="HomeConfirmation/Center/Content"]
+layout_mode = 2
+text = "Leave this task and return Home?"
+
+[node name="Stay" type="Button" parent="HomeConfirmation/Center/Content"]
+layout_mode = 2
+text = "Stay here"
+theme_type_variation = &"PrimaryButton"
+
+[node name="Leave" type="Button" parent="HomeConfirmation/Center/Content"]
+layout_mode = 2
+text = "Leave task"
 
 [connection signal="pressed" from="Panel/Margin/VBox/Rehearsal/SelectTarget" to="." method="_on_rehearsal_selected"]
 [connection signal="pressed" from="Panel/Margin/VBox/HomeTools/Setup" to="." method="show_session_options"]
@@ -410,3 +479,9 @@ text = "Controls"
 [connection signal="pressed" from="Panel/Margin/VBox/SessionOptions/Modes/Pilot" to="." method="_on_mode_selected" binds=[1]]
 [connection signal="pressed" from="Panel/Margin/VBox/SessionOptions/Modes/Full" to="." method="_on_mode_selected" binds=[2]]
 [connection signal="pressed" from="Panel/Margin/VBox/SessionOptions/Modes/Practice" to="." method="_on_mode_selected" binds=[3]]
+
+[connection signal="pressed" from="Panel/Margin/VBox/Controls" to="." method="_toggle_controls"]
+[connection signal="pressed" from="Panel/Margin/VBox/MenuButtons/Reposition" to="." method="_reposition"]
+[connection signal="pressed" from="Panel/Margin/VBox/SessionOptions/NewSession" to="." method="_new_session"]
+[connection signal="pressed" from="HomeConfirmation/Center/Content/Stay" to="." method="_cancel_home"]
+[connection signal="pressed" from="HomeConfirmation/Center/Content/Leave" to="." method="_confirm_home"]

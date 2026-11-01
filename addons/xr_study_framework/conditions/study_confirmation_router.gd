@@ -16,6 +16,7 @@ var _focused_pointers: Array[Dictionary] = []
 var _pressed_by_hand := {&"left": false, &"right": false}
 var _confirmation_sources := {}
 var _enabled := true
+var _await_release := false
 var _joystick_down := false
 var _joystick_pointer: Node
 
@@ -39,6 +40,17 @@ func set_enabled(enabled: bool) -> void:
 		_pressed_by_hand = {&"left": false, &"right": false}
 
 
+func require_release() -> void:
+	_await_release = true
+
+
+func _any_confirmation_down() -> bool:
+	for hand: Node in [_left_hand, _right_hand]:
+		if _read_pressed(hand, &"trigger") or _read_pressed(hand, &"ax_button"):
+			return true
+	return menu_joystick != null and _read_joystick_pressed(menu_joystick)
+
+
 func pointer_focus_changed(pointer: Node, hand: StringName, focused: bool) -> void:
 	for index: int in range(_focused_pointers.size() - 1, -1, -1):
 		if _focused_pointers[index].get("pointer") == pointer:
@@ -52,7 +64,7 @@ func is_confirmation_pressed(pointer: Node, hand: StringName) -> bool:
 
 
 func _confirmation_source(pointer: Node, hand: StringName) -> String:
-	if not _enabled or not _condition:
+	if not _enabled or not _condition or _await_release:
 		return ""
 	if not _focused_pointers.any(func(item: Dictionary): return item.pointer == pointer):
 		return ""
@@ -96,6 +108,8 @@ func _read_joystick_pressed(config: StudyConditionDefinition) -> bool:
 
 
 func _process(_delta: float) -> void:
+	if _await_release and not _any_confirmation_down():
+		_await_release = false
 	_update_joystick_capture()
 	for hand: StringName in [&"left", &"right"]:
 		var now_source := ""

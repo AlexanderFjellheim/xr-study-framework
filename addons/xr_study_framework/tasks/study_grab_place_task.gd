@@ -1,9 +1,7 @@
 class_name StudyGrabPlaceTask
 extends Node3D
 
-## Open navigation/manipulation course. All objects remain physically
-## interactive and may be moved by contact, one-hand pickup, two-hand pickup or
-## handover. The task records the strategy instead of declaring one illegal.
+## Objects accept contact, pickup and handover until placed successfully.
 
 @export_range(0.5, 1.5, 0.05) var route_scale := 1.0
 @export_range(0.1, 1.0, 0.05) var settle_time_seconds := 0.30
@@ -14,7 +12,9 @@ extends Node3D
 var _runtime: StudyRuntime
 var _recorder: StudyRecorder
 var _pickup_observer: StudyPickupObserver
-var _instruction: Label3D
+var _target_labels: Array[Label3D] = []
+var _object_layers: Array[int] = []
+var _object_masks: Array[int] = []
 var _objects: Array[RigidBody3D] = []
 var _targets: Array[Area3D] = []
 var _desired_poses: Array[Node3D] = []
@@ -63,7 +63,6 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	_instruction = get_node("Instruction") as Label3D
 	_collect_course_nodes()
 	_reset_all_objects(true)
 	_runtime = StudyRuntime.find(self)
@@ -86,15 +85,7 @@ func _ready() -> void:
 	_resolve_player_nodes()
 	_runtime.replay.replay_started.connect(_cache_replay_progress)
 	_runtime.replay.position_applied.connect(_show_replay_progress)
-	_update_instruction()
-
-
-func _process(_delta: float) -> void:
-	# A compact readout below the viewer's gaze, also using the review camera
-	# on desktop. It follows the viewer rather than the recorded participant.
-	var camera := get_viewport().get_camera_3d()
-	if camera and is_instance_valid(_instruction):
-		_instruction.global_transform = camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.38, -1.6))
+	_update_targets()
 
 
 func _cache_replay_progress(_session_dir: String) -> void:
@@ -114,7 +105,8 @@ func _show_replay_progress(time_us: float) -> void:
 			var object_id := String(event.get("payload", {}).get("object_id", ""))
 			if not object_id.is_empty():
 				completed[object_id] = true
-	_instruction.text = "Objects remaining: %d / %d" % [maxi(0, _objects.size() - completed.size()), _objects.size()]
+	for index: int in _objects.size():
+		_show_target_completed(index, completed.has(String(_object_ids[index])))
 
 
 func _physics_process(delta: float) -> void:
@@ -178,6 +170,8 @@ func _on_trial_started(_session_dir: String) -> void:
 	_task_start_us = Time.get_ticks_usec()
 	_runtime.record_event(&"grab_place_task_configured", {
 		"course_type": "open_navigation_manipulation",
+		"placement_rules_version": 2,
+		"rotation_matching": "shape_symmetry",
 		"object_ids": _strings(_object_ids),
 		"item_count": _objects.size(),
 		"route_scale": route_scale,
@@ -186,7 +180,7 @@ func _on_trial_started(_session_dir: String) -> void:
 		"rotation_tolerance_deg": rotation_tolerance_deg,
 		"accepted_strategies": ["physical_contact", "pickup", "handover", "bimanual"],
 	})
-	_update_instruction()
+	_update_targets()
 
 
 func _on_trial_stopped(_session_dir: String) -> void:
@@ -252,6 +246,14 @@ func _on_target_body_exited(body: Node3D, target_index: int) -> void:
 
 func _complete_item(index: int, errors: Dictionary) -> void:
 	_completed[index] = true
+	var object := _objects[index]
+	object.freeze = true
+	object.linear_velocity = Vector3.ZERO
+	object.angular_velocity = Vector3.ZERO
+	# Frozen bodies can still be grabbed as static objects in GXDK. Remove
+	# completed items from its detection queries as well as physical contact.
+	object.collision_layer = 0
+	object.collision_mask = 0
 	var strategy := _strategy_for(index)
 	var item := {
 		"course_index": index,
@@ -274,7 +276,7 @@ func _complete_item(index: int, errors: Dictionary) -> void:
 	}
 	_item_metrics[index] = item
 	_runtime.record_event(&"placement_item_succeeded", item)
-	_update_instruction()
+	_update_targets()
 	if _completed.count(true) == _completed.size():
 		_complete_task()
 
@@ -305,6 +307,8 @@ func _complete_task() -> void:
 	var regrabs := maxi(0, total_pickups - (_objects.size() - physical_only))
 	var metrics := {
 		"course_type": "open_navigation_manipulation",
+		"placement_rules_version": 2,
+		"rotation_matching": "shape_symmetry",
 		"item_count": _objects.size(),
 		"completion_time_ms": float(Time.get_ticks_usec() - _task_start_us) / 1000.0,
 		"grab_attempts": _grab_attempts,
@@ -325,7 +329,6 @@ func _complete_task() -> void:
 		"left_hand_path_m": _left_hand_path_m,
 		"right_hand_path_m": _right_hand_path_m,
 	}
-	_instruction.text = "Objects remaining: 0 / %d" % _objects.size()
 	_runtime.record_event(&"placement_succeeded", metrics)
 	_runtime.complete_task(true, metrics)
 
@@ -347,12 +350,27 @@ func _pose_errors(index: int) -> Dictionary:
 	var desired := _desired_poses[index]
 	return {
 		"position_error_m": object.global_position.distance_to(desired.global_position),
-		"rotation_error_deg": rad_to_deg(
-			object.global_basis.orthonormalized().get_rotation_quaternion().angle_to(
-				desired.global_basis.orthonormalized().get_rotation_quaternion()
-			)
-		),
+		"rotation_error_deg": _shape_rotation_error(index, object.global_basis, desired.global_basis),
 	}
+
+
+func _shape_rotation_error(index: int, actual: Basis, desired: Basis) -> float:
+	actual = actual.orthonormalized()
+	desired = desired.orthonormalized()
+	if index == 1:
+		return 0.0 # Sphere.
+	if index == 2:
+		return rad_to_deg(acos(clampf(absf(actual.y.dot(desired.y)), 0.0, 1.0)))
+	# A plain cube has 24 equivalent orientations (six faces, four turns).
+	var error := PI
+	var axes: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]
+	var rotation := actual.get_rotation_quaternion()
+	for x: Vector3 in axes:
+		for y: Vector3 in axes:
+			if x.dot(y) == 0.0:
+				var equivalent := desired * Basis(x, y, x.cross(y))
+				error = minf(error, rotation.angle_to(equivalent.get_rotation_quaternion()))
+	return rad_to_deg(error)
 
 
 func _requires_rotation(index: int) -> bool:
@@ -371,10 +389,14 @@ func _collect_course_nodes() -> void:
 		get_node("Targets/SphereTarget"),
 		get_node("Targets/CylinderTarget"),
 	])
+	for shape_name: String in ["Cube", "Sphere", "Cylinder"]:
+		_target_labels.append(get_node("Pedestals/%sEnd/Label" % shape_name) as Label3D)
 	for target: Area3D in _targets:
 		_desired_poses.append(target.get_node("DesiredPose") as Node3D)
 	for object: RigidBody3D in _objects:
 		_start_transforms.append(object.transform)
+		_object_layers.append(object.collision_layer)
+		_object_masks.append(object.collision_mask)
 		var trackable := StudyTrackable.find_for_node(object)
 		_object_ids.append(trackable.study_id if trackable else StringName(object.name))
 
@@ -433,6 +455,8 @@ func _reset_object(index: int, frozen: bool) -> void:
 	object.freeze = true
 	object.linear_velocity = Vector3.ZERO
 	object.angular_velocity = Vector3.ZERO
+	object.collision_layer = _object_layers[index]
+	object.collision_mask = _object_masks[index]
 	object.transform = _start_transforms[index]
 	object.sleeping = false
 	if not frozen:
@@ -474,11 +498,14 @@ func _safe_step(from: Vector3, to: Vector3) -> float:
 	return distance if distance < 0.5 else 0.0
 
 
-func _update_instruction() -> void:
-	if not is_instance_valid(_instruction):
-		return
-	var remaining := _completed.size() - _completed.count(true)
-	_instruction.text = "Objects remaining: %d / %d" % [remaining, _objects.size()]
+func _update_targets() -> void:
+	for index: int in _targets.size():
+		_show_target_completed(index, index < _completed.size() and _completed[index])
+
+
+func _show_target_completed(index: int, completed: bool) -> void:
+	_target_labels[index].text = "Done" if completed else "Place here"
+	(_targets[index].get_node("Visual") as MeshInstance3D).visible = not completed
 
 
 func _strings(values: Array[StringName]) -> Array[String]:

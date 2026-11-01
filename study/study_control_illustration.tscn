@@ -121,10 +121,10 @@ texture = ExtResource("joystick")
 text = "Stick: move / sidestep"
 
 [node name="Action2" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="1"]
-text = "Button 0: left select / drag"
+text = "Button: select / drag"
 
 [node name="Action3" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="2"]
-text = "Left swipes: disabled"
+visible = false
 
 [node name="Action4" parent="Joystick/Cards/Left/Margin/Content/Body/Actions" index="3"]
 text = "Grasp: pick up / release"

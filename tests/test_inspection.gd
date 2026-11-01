@@ -85,7 +85,7 @@ func run() -> void:
 	grab_file.close()
 	grab_file = FileAccess.open(grab_path.path_join("events.jsonl"), FileAccess.WRITE)
 	for index: int in 3:
-		grab_file.store_line(JSON.stringify({"t_us": (index + 1) * 500000, "event_type": "placement_item_succeeded", "payload": {"object_id": "object_%d" % index}}))
+		grab_file.store_line(JSON.stringify({"t_us": (index + 1) * 500000, "event_type": "placement_item_succeeded", "payload": {"object_id": ["course_cube", "course_sphere", "course_cylinder"][index]}}))
 	grab_file.close()
 	var grab_bytes := FileAccess.get_file_as_bytes(grab_path.path_join("events.jsonl"))
 	stage._state = StudySuiteRunner.SuiteState.HOME
@@ -97,11 +97,11 @@ func run() -> void:
 	var grab_task := stage._current_task as StudyGrabPlaceTask
 	check(grab_task != null, "Grab recording opens")
 	stage.runtime.replay.seek_seconds(1.6)
-	check(grab_task._instruction.text == "Objects remaining: 0 / 3", "Replay shows all placement completions")
+	check(grab_task._target_labels.all(func(label): return label.text == "Done"), "Replay shows all placement completions")
 	stage.runtime.replay.seek_seconds(0.75)
-	check(grab_task._instruction.text == "Objects remaining: 2 / 3", "Backward seek restores remaining count")
+	check(grab_task._target_labels[0].text == "Done" and grab_task._target_labels[1].text == "Place here", "Backward seek restores remaining count")
 	stage.runtime.replay.seek_seconds(0.0)
-	check(grab_task._instruction.text == "Objects remaining: 3 / 3", "Replay start restores initial count")
+	check(grab_task._target_labels.all(func(label): return label.text == "Place here"), "Replay start restores initial count")
 	check(FileAccess.get_file_as_bytes(grab_path.path_join("events.jsonl")) == grab_bytes, "Progress reconstruction is read-only")
 	stage._exit_inspection_session()
 	await process_frame
@@ -117,13 +117,14 @@ func run() -> void:
 	trackable.end_replay()
 	check(not body.freeze and body.collision_layer == 7 and body.collision_mask == 9, "Replay restores interaction settings")
 	body.queue_free()
-	var ratings := {"mental_demand": 50, "physical_demand": 50, "temporal_demand": 50,
-		"performance": 50, "effort": 50, "frustration": 50, "borg_cr10": 3}
-	check(stage._write_questionnaire("controller_only_v1", ratings), "Questionnaire write succeeds")
-	var csv_path := fixture_root.path_join("questionnaires.csv")
-	var csv_hash := FileAccess.get_file_as_bytes(csv_path)
-	check(stage._write_questionnaire("controller_only_v1", ratings), "Resume questionnaire succeeds")
-	check(FileAccess.get_file_as_bytes(csv_path) == csv_hash, "Resume must not append duplicate questionnaire")
+	var ratings := {"seq_rating": 4}
+	stage._pending_rating = {"session_dir": grab_path, "condition_id": "controller_only_v1", "instrument": "SEQ"}
+	check(not stage._write_questionnaire("controller_only_v1", {"seq_rating": 0}), "Unanswered rating rejected")
+	check(stage._write_questionnaire("controller_only_v1", ratings), "SEQ write succeeds")
+	var rating_path := grab_path.path_join("seq_rating.json")
+	var rating_bytes := FileAccess.get_file_as_bytes(rating_path)
+	check(stage._write_questionnaire("controller_only_v1", ratings), "Resume rating succeeds")
+	check(FileAccess.get_file_as_bytes(rating_path) == rating_bytes, "Resume does not overwrite response")
 	# A setup discontinuity must not become synthetic travel in older recordings.
 	var replay := stage.runtime.replay
 	replay._samples = [{"t_us": 0, "head": Transform3D.IDENTITY}, {"t_us": 1000000, "head": Transform3D(Basis.IDENTITY, Vector3(10, 0, 0))}]
