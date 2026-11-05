@@ -193,6 +193,8 @@ func play_session(session_dir: String) -> bool:
 			viewer_frame.origin - viewer_frame.basis.z * _inspection_distance_m
 		)
 		_world_from_recorded = desired_head * recorded_frame.affine_inverse()
+		# Reposition horizontally; differing viewer heights must not lift the floor.
+		_world_from_recorded.origin.y = 0.0
 
 	_ghost.reset_visuals()
 	_ghost.configure_visuals(

@@ -5,7 +5,8 @@ extends Node
 ## The external joystick belongs to the left hand. Menu fallback never changes
 ## its pointer ownership; triggers and A/X always belong to their own hand.
 
-const PRESSED_THRESHOLD := 0.55
+const PRESSED_THRESHOLD := 0.7
+const RELEASED_THRESHOLD := 0.3
 
 var _left_hand: Node
 var _right_hand: Node
@@ -13,10 +14,13 @@ var _runtime: StudyRuntime
 var _condition: StudyConditionDefinition
 var menu_joystick: StudyConditionDefinition
 var _focused_pointers: Array[Dictionary] = []
+var _focus_requires_release := {}
 var _pressed_by_hand := {&"left": false, &"right": false}
 var _confirmation_sources := {}
 var _enabled := true
 var _await_release := false
+var _release_pending := {&"left": false, &"right": false}
+var _analog_pressed := {}
 var _joystick_down := false
 var _joystick_pointer: Node
 
@@ -41,22 +45,32 @@ func set_enabled(enabled: bool) -> void:
 
 
 func require_release() -> void:
+	_release_pending = {&"left": true, &"right": true}
 	_await_release = true
 
 
-func _any_confirmation_down() -> bool:
-	for hand: Node in [_left_hand, _right_hand]:
-		if _read_pressed(hand, &"trigger") or _read_pressed(hand, &"ax_button"):
-			return true
-	return menu_joystick != null and _read_joystick_pressed(menu_joystick)
+func _waiting_for_release(hand: StringName) -> bool:
+	if not _release_pending[hand]:
+		return false
+	var source := _left_hand if hand == &"left" else _right_hand
+	var down := _read_pressed(source, &"trigger") or _read_pressed(source, &"ax_button")
+	var config := _condition if _condition and _condition.uses_external_joystick() else menu_joystick
+	if hand == &"left" and config:
+		down = down or _read_joystick_pressed(config)
+	_release_pending[hand] = down
+	_await_release = _release_pending.values().has(true)
+	return down
 
 
 func pointer_focus_changed(pointer: Node, hand: StringName, focused: bool) -> void:
 	for index: int in range(_focused_pointers.size() - 1, -1, -1):
 		if _focused_pointers[index].get("pointer") == pointer:
 			_focused_pointers.remove_at(index)
+	_focus_requires_release.erase(pointer.get_instance_id())
 	if focused:
 		_focused_pointers.append({"pointer": pointer, "hand": hand})
+		# Entering a panel with an already-held pinch is hover, not a fresh click.
+		_focus_requires_release[pointer.get_instance_id()] = not _confirmation_source(pointer, hand).is_empty()
 
 
 func is_confirmation_pressed(pointer: Node, hand: StringName) -> bool:
@@ -64,7 +78,7 @@ func is_confirmation_pressed(pointer: Node, hand: StringName) -> bool:
 
 
 func _confirmation_source(pointer: Node, hand: StringName) -> String:
-	if not _enabled or not _condition or _await_release:
+	if not _enabled or not _condition or _waiting_for_release(hand):
 		return ""
 	if not _focused_pointers.any(func(item: Dictionary): return item.pointer == pointer):
 		return ""
@@ -85,6 +99,11 @@ func _confirmation_source(pointer: Node, hand: StringName) -> String:
 		sources.append("ax_button")
 	if joystick_pressed:
 		sources.append("finger_joystick")
+	var id := pointer.get_instance_id()
+	if _focus_requires_release.get(id, false):
+		if sources.is_empty():
+			_focus_requires_release.erase(id)
+		return ""
 	return "+".join(sources)
 
 
@@ -108,8 +127,8 @@ func _read_joystick_pressed(config: StudyConditionDefinition) -> bool:
 
 
 func _process(_delta: float) -> void:
-	if _await_release and not _any_confirmation_down():
-		_await_release = false
+	for hand: StringName in [&"left", &"right"]:
+		_waiting_for_release(hand)
 	_update_joystick_capture()
 	for hand: StringName in [&"left", &"right"]:
 		var now_source := ""
@@ -138,5 +157,9 @@ func _read_pressed(source: Node, action: StringName) -> bool:
 	if value is bool:
 		return value
 	if value is float or value is int:
-		return float(value) >= PRESSED_THRESHOLD
+		var key := "%d:%s" % [source.get_instance_id(), action]
+		var threshold := RELEASED_THRESHOLD if _analog_pressed.get(key, false) else PRESSED_THRESHOLD
+		var pressed := float(value) >= threshold
+		_analog_pressed[key] = pressed
+		return pressed
 	return false

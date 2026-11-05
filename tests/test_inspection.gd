@@ -57,6 +57,7 @@ func run() -> void:
 		stage._open_inspection_session()
 		check(stage._state == StudySuiteRunner.SuiteState.INSPECT_VIEW, "Attempt opens")
 		check(not stage.runtime.is_recording(), "Inspection must not record")
+		check(is_zero_approx(stage.runtime.replay.get_world_from_recorded().origin.y), "Viewer height does not offset recorded floor")
 		stage.runtime.replay.seek_normalized(0.25)
 		var task := stage._current_task.get_node("Viewport/Task") as StudyPointingTask
 		check(task.recorded_active_target_index == 0, "Must not display a future sample's target")

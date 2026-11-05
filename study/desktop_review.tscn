@@ -80,6 +80,7 @@ placeholder_text = "Filter participant, condition, task, status…"
 [node name="ArchivedAttempts" type="CheckButton" parent="Margin/Columns/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"ReviewCheckButton"
 text = "Archived attempts"
 alignment = 2

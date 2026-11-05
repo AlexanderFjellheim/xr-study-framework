@@ -43,10 +43,15 @@ func _xr_pointer_input(event: GXDKPointer.PointerEvent) -> void:
 			release.button_index = MOUSE_BUTTON_LEFT
 			release.position = Vector2(-1, -1)
 			release.global_position = release.position
+			display_viewport.set_meta(&"study_pointer_cancelled", true)
 			display_viewport.push_input(release)
+			display_viewport.remove_meta(&"study_pointer_cancelled")
 			_captured = null
 		super._xr_pointer_input(event)
 	else:
+		if event is GXDKPointer.MovedEvent:
+			# A rejected press must never turn hover motion into a mouse drag.
+			event.pressed = _captured == event.pointer
 		super._xr_pointer_input(event)
 
 	if event is GXDKPointer.MovedEvent and not _pointers.is_empty() and _pointers[0] == event.pointer:

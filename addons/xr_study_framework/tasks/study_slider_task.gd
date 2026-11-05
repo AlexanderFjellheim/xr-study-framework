@@ -100,6 +100,10 @@ func _on_drag_started() -> void:
 func _on_drag_ended(value_changed: bool) -> void:
 	if not _active:
 		return
+	if get_viewport().get_meta(&"study_pointer_cancelled", false):
+		_runtime.record_event(&"slider_drag_cancelled", {"reason": "pointer_focus_lost", "value": slider.value})
+		status_label.text = "Adjust, then release inside the tolerance"
+		return
 
 	var endpoint_error := absf(slider.value - target_value)
 	var release_payload := {

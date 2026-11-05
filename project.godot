@@ -65,6 +65,7 @@ finger_joystick_confirm={
 
 [rendering]
 
+rendering_device/pipeline_cache/enable=false
 textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true

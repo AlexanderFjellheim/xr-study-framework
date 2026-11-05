@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://xrt23qrb4js" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_pickup.gd" id="3_pickup"]
 [ext_resource type="Script" uid="uid://c1g3jdd8sufnp" path="res://addons/xr_study_framework/integration/study_input_bridge.gd" id="4_bridge"]
 
+[ext_resource type="Script" path="res://addons/xr_study_framework/integration/study_controller_movement.gd" id="5_controller_movement"]
+
 [node name="PlayerPrefab" unique_id=265793567 groups=["local_xr_player"] instance=ExtResource("1_player")]
 
 [node name="GXDKPhysicalMovementHandler" parent="XROrigin3D" index="0"]
@@ -23,7 +25,7 @@ detection_radius = 0.1
 detection_offset = Vector3(0.03, 0, -0.06)
 
 [node name="ControllerTurn" type="Node3D" parent="XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(709012286) index="0" unique_id=1446143532 groups=["study_controller_locomotion", "study_turn_provider"]]
-script = ExtResource("2_movement")
+script = ExtResource("5_controller_movement")
 rotation_step_angle = 0.523599
 forward_movement_speed = 0.0
 movement_acceleration = 0.0

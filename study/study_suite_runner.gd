@@ -1311,7 +1311,7 @@ func get_trial_metadata() -> Dictionary:
 	return {
 		"run_mode": StudyTrialCatalog.mode_name(run_mode),
 		"introduction_version": 4,
-		"ui_interaction_version": 6,
+		"ui_interaction_version": 7,
 		"menu_policy": "practice_resume_measured_restart",
 		"xr_origin_policy": "stage_runtime_floor_v3",
 		"xr_interruption_policy": "pause_practice_invalidate_measured",
