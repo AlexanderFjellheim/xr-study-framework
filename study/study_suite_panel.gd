@@ -123,7 +123,7 @@ func show_menu(restart_trial: bool, active_trial: bool, input_mode := StudyCondi
 
 
 func show_home(participant_id: String, mode_name: String, has_resume: bool, saved_progress: String) -> void:
-	_home_context = {"participant": participant_id, "mode": mode_name, "saved": saved_progress}
+	_home_context = {"participant": participant_id, "mode": mode_name, "saved": saved_progress, "has_resume": has_resume}
 	_show_page("Welcome", "", "Try the controls, then point at targets, adjust sliders and move objects.\nAfter each task, rate how difficult or easy it was.\nIf you experience technical issues or are unable to proceed, you can pause using the menu button and restart, this will invalidate that session.")
 	if mode_name.begins_with("Practice only"):
 		details.text = "Try the controls with a few short activities: pointing, adjusting sliders and moving objects.\nTake as much time as you need."
@@ -141,10 +141,11 @@ func is_navigation_position(position: Vector2) -> bool:
 
 
 func show_session_options() -> void:
-	_show_page("Researcher tools", "Participant " + String(_home_context.get("participant", "")), String(_home_context.get("saved", "")))
+	_show_page("Researcher tools", "Participant " + String(_home_context.get("participant", "")) + " · " + String(_home_context.get("mode", "")), String(_home_context.get("saved", "")))
 	progress.hide()
 	var mode_name := String(_home_context.get("mode", ""))
 	for index: int in _mode_buttons.size():
+		_mode_buttons[index].disabled = bool(_home_context.get("has_resume", false))
 		_mode_buttons[index].set_pressed_no_signal(mode_name.begins_with(["Smoke", "Pilot", "Full", "Practice only"][index]))
 	session_options.show()
 

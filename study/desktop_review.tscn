@@ -102,6 +102,13 @@ layout_mode = 2
 theme_type_variation = &"ReviewLabel"
 autowrap_mode = 2
 
+[node name="EaseRating" type="Label" parent="Margin/Columns/Sidebar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ReviewLabel"
+text = "Ease (SEQ): select an attempt"
+autowrap_mode = 2
+
 [node name="OpenAttemptFolder" type="Button" parent="Margin/Columns/Sidebar" unique_id=1085587649]
 layout_mode = 2
 theme_type_variation = &"ReviewButton"

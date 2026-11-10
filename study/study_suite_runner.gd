@@ -38,7 +38,7 @@ enum SuiteState {
 
 @export_group("Session")
 @export_range(1, 999, 1) var participant_number := 1
-@export_enum("Smoke", "Pilot", "Full", "Practice only") var run_mode: int = StudyTrialCatalog.RunMode.SMOKE
+@export_enum("Smoke", "Pilot", "Full", "Practice only") var run_mode: int = StudyTrialCatalog.RunMode.PILOT
 @export var experiment_version := "1.4.1-placement"
 @export var project_revision := "record-the-project-commit"
 @export var gxdk_revision := "record-the-gxdk-commit"
@@ -287,6 +287,11 @@ func _request_home() -> void:
 func show_home() -> void:
 	_introduced_condition = ""
 	_select_data_root()
+	while _participant_is_used() and not _has_saved_state() and participant_number < 999:
+		participant_number += 1
+	if _has_saved_state():
+		run_mode = int(_read_saved_state()["run_mode"])
+	runtime.participant_id = _participant_id()
 	_state = SuiteState.HOME
 	guard.disarm()
 	_clear_task()
@@ -310,9 +315,9 @@ func _start_new() -> void:
 	# Allocate a fresh identity instead of overwriting a saved plan or duplicating
 	# participant/condition questionnaire and analysis keys.
 	var previous_participant := participant_number
-	while FileAccess.file_exists(_state_path()) and participant_number < 999:
+	while _participant_is_used() and participant_number < 999:
 		participant_number += 1
-	if FileAccess.file_exists(_state_path()):
+	if _participant_is_used():
 		participant_number = previous_participant
 		suite_panel.details.text = "No unused participant number remains. Ask the researcher for a new study dataset."
 		return
@@ -356,6 +361,8 @@ func _change_participant(delta: int) -> void:
 
 
 func _select_mode(mode: int) -> void:
+	if _has_saved_state():
+		return
 	var keep_options_open := suite_panel.session_options.visible
 	run_mode = clampi(mode, 0, 3)
 	show_home()
@@ -1170,12 +1177,39 @@ func _state_path() -> String:
 	return runtime.recorder.output_root.path_join("suite_state_%s.json" % _participant_id())
 
 
+func _participant_is_used() -> bool:
+	if FileAccess.file_exists(_state_path()):
+		return true
+	var directory := DirAccess.open(runtime.recorder.output_root)
+	if directory:
+		for name: String in directory.get_directories():
+			var path := runtime.recorder.output_root.path_join(name).path_join("metadata.json")
+			if FileAccess.file_exists(path):
+				var metadata: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+				if metadata is Dictionary and metadata.get("participant_id") == _participant_id():
+					return true
+	return false
+
+
+func _valid_saved_state(saved: Dictionary) -> bool:
+	if int(saved.get("schema_version", 0)) != 3 or saved.get("experiment_version") != experiment_version:
+		return false
+	if saved.get("participant_id") != _participant_id() or int(saved.get("run_mode", -1)) not in [0, 1, 2, 3]:
+		return false
+	var plan: Variant = saved.get("plan")
+	if not plan is Array or plan.is_empty():
+		return false
+	for entry: Variant in plan:
+		if not entry is Dictionary or not CONDITIONS.has(String(entry.get("condition_id", ""))):
+			return false
+	return int(saved.get("plan_index", -1)) >= 0 and int(saved.get("plan_index", -1)) <= plan.size()
+
+
 func _has_saved_state() -> bool:
 	var saved := _read_saved_state()
-	return (
-		not saved.is_empty()
-		and int(saved.get("schema_version", 0)) == 3
-		and String(saved.get("experiment_version", "")) == experiment_version
+	return _valid_saved_state(saved) and (
+		int(saved["plan_index"]) < (saved["plan"] as Array).size()
+		or not String(saved.get("pending_questionnaire_condition", "")).is_empty()
 	)
 
 
@@ -1239,9 +1273,7 @@ func _load_suite_state() -> bool:
 	if not parsed is Dictionary:
 		return false
 	var saved := parsed as Dictionary
-	if int(saved.get("schema_version", 0)) != 3:
-		return false
-	if String(saved.get("experiment_version", "")) != experiment_version:
+	if not _valid_saved_state(saved):
 		return false
 	run_mode = int(saved.get("run_mode", StudyTrialCatalog.RunMode.SMOKE))
 	_plan_index = int(saved.get("plan_index", 0))

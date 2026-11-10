@@ -343,6 +343,27 @@ def build_quality_rows(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
+def read_ease_rating(session: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Shared SEQ validation for CSV analysis and desktop review."""
+    metadata = session["metadata"]
+    suite = metadata.get("trial_preflight", {}).get("extensions", {}).get("StudySuiteStage", {})
+    if suite.get("post_attempt_rating") != "SEQ" or suite.get("practice", False):
+        return "not asked", {}
+    path = session["path"] / "seq_rating.json"
+    if not path.exists():
+        return "missing", {}
+    try:
+        response = load_json(path)
+    except (OSError, ValueError):
+        return "invalid response", {}
+    value = response.get("seq_rating")
+    valid = (type(value) is int and 1 <= value <= 7
+             and response.get("instrument") == "SEQ"
+             and all(response.get(key) == metadata.get(key)
+                     for key in ("participant_id", "condition_id", "task_id", "trial_id")))
+    return ("valid", response) if valid else ("invalid response", {})
+
+
 AXES = {
     'pointing': ('mean_movement_time_ms', 'Mean movement time (ms)', 'error_rate', 'Error rate (fraction)'),
     'slider': ('completion_time_ms', 'Completion time (ms)', 'endpoint_error', 'Endpoint error (slider units)'),
@@ -365,7 +386,13 @@ def report(paths):
         x = numeric(row.get('metric.' + axes[0])) if axes else None
         y = numeric(row.get('metric.' + axes[2])) if axes else None
         practice = bool(suite.get('practice', False)) or q['is_practice']
-        rows.append(dict(path=str(session['path']), participant=m.get('participant_id', '?'),
+        ease_status, response = read_ease_rating(session)
+        ease_label = f"{response['seq_rating']}/7" if ease_status == 'valid' else ease_status
+        event_types = {event.get('event_type') for event in session['events']}
+        outcome = ('invalidated' if 'trial_invalidated' in event_types else
+                   'complete' if 'task_completed' in event_types else 'partial')
+        rows.append(dict(ease_status=ease_status, ease_label=ease_label, outcome=outcome,
+                         path=str(session['path']), participant=m.get('participant_id', '?'),
                          condition=m.get('condition_id', '?'), task=m.get('task_id', '?'),
                          group=group_id,
                          group_details=group, x=x, y=y,

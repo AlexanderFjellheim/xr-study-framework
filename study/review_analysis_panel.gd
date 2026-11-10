@@ -85,8 +85,12 @@ func update_view() -> void:
 func _show_comparison(selected: Dictionary) -> void:
 	var chart := StudyReviewMetrics.series("Matched attempts — click a dot to inspect", "", "")
 	comparison_rows.clear()
-	comparison_rows.set_column_title(0, "Attempt (double-click to open)")
-	comparison_rows.set_column_title(1, "Plot status / analysis eligibility")
+	comparison_rows.set_column_title(0, "Attempt")
+	comparison_rows.set_column_title(1, "Analysis status")
+	comparison_rows.set_column_title(2, "Ease (SEQ) / outcome")
+	for column: int in 3:
+		comparison_rows.set_column_clip_content(column, true)
+		comparison_rows.set_column_custom_minimum_width(column, 100)
 	var root_item := comparison_rows.create_item()
 	var matched := 0
 	var missing := 0
@@ -116,12 +120,13 @@ func _show_comparison(selected: Dictionary) -> void:
 			if not row.eligible:
 				short_reason = "practice" if row.practice else String(row.flags).get_slice(";", 0).replace("trial_invalidated_", "").replace("_", " ")
 			item.set_text(1, ("Plotted" if plotted else "Hidden" if has_metrics else "Missing metrics") + " · " + short_reason)
+			item.set_text(2, String(row.ease_label) + " · " + String(row.outcome))
 			item.set_metadata(0, row.path)
 			item.set_metadata(1, identity + " · " + status + "\n" + eligibility.replace("_", " "))
 			if row.path == session_path:
 				item.select(0)
-			for column: int in 2:
-				item.set_tooltip_text(column, StudyReviewMetrics.wrap_tooltip(identity + "\n" + status + "\n" + eligibility + "\n" + row.path))
+			for column: int in 3:
+				item.set_tooltip_text(column, StudyReviewMetrics.wrap_tooltip(identity + "\n" + status + "\n" + eligibility + "\nEase (SEQ): " + String(row.ease_label) + " · " + String(row.outcome) + "\nDouble-click to open.\n" + row.path))
 			if plotted:
 				chart.points.append({"x": row.x, "y": row.y, "path": row.path, "flag": not row.eligible, "color": {"controller_only_v1": "62c9e9", "hand_tracking_only_v1": "b1a0ff", "hand_tracking_finger_joystick_v1": "71dbb3"}.get(row.condition, "ffffff"), "label": identity + "\n" + eligibility})
 	_on_comparison_selected()

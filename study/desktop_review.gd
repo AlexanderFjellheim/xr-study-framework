@@ -14,6 +14,7 @@ var archive := StudyReviewArchive.new()
 @onready var timeline: HSlider = %Timeline
 @onready var status: Label = %Status
 @onready var detail: Label = %Detail
+@onready var ease_rating: Label = %EaseRating
 @onready var sync_button: Button = %SyncQuest
 @onready var viewport: SubViewport = %ReplayViewport
 @onready var camera: Camera3D = %ReviewCamera
@@ -120,6 +121,7 @@ func _set_selected_archived(archived: bool) -> void:
 			return
 	if stage._state == StudySuiteRunner.SuiteState.INSPECT_VIEW:
 		stage._exit_inspection_session()
+	_update_ease_rating("")
 	events.clear()
 	active_event = -1
 	analysis_panel.show_attempt("", [], "")
@@ -165,6 +167,7 @@ func open_attempt(item: int) -> void:
 	var selected := sessions[stage._inspection_index]
 	var metadata := selected.metadata as Dictionary
 	detail.text = "%s\n%s\n%s\n%s" % [metadata.get("trial_id", "?"), selected.status, "Quest import" if "/quest/" in String(selected.path) else "Desktop / imported", stage._inspection_note]
+	_update_ease_rating(String(selected.path))
 	events.clear()
 	active_event = -1
 	analysis_panel.show_attempt(String(metadata.get("task_id", "")), _read_plot_events(String(selected.path)), String(selected.path))
@@ -304,8 +307,17 @@ func _comparisons_finished(code: int, message: String) -> void:
 	archive_button.disabled = attempts.get_selected_items().is_empty()
 	var parsed: Variant = JSON.parse_string(message) if code == 0 else null
 	analysis_panel.set_reports(parsed if parsed is Array else [])
+	_update_ease_rating(analysis_panel.session_path)
 	if code != 0:
 		analysis_panel.show_report_error()
+
+func _update_ease_rating(path: String) -> void:
+	ease_rating.text = "Ease (SEQ): " + ("select an attempt" if path.is_empty() else "report unavailable")
+	for row: Dictionary in analysis_panel.reports:
+		if String(row.path) == ProjectSettings.globalize_path(path):
+			ease_rating.text = "Ease (SEQ): " + String(row.ease_label)
+			return
+
 
 func _read_plot_events(path: String) -> Array:
 	var result: Array = []
